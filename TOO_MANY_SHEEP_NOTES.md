@@ -1,6 +1,6 @@
 # Too Many Sheep — notes
 
-## This round (2026-11-26) — space bar, and a re-measure of the voice
+## This round (2026-11-27) — space bar, and the voice measured properly
 
 **Space is a tap.** `keydown` on the window, one sheep per press, same
 `triggerSheep()` call the pointer path uses now that the spawn is split out of
@@ -29,6 +29,49 @@ one — i.e. legal under the floor, and still swallowed by Chromium.
 So the gap is audibility, not correctness, and the fix is still item 2 below
 (recorded clips through the `AudioContext`, where a re-trigger is exact and
 free). Nothing else from the previous round's list was done this round.
+
+### The floor is not the thing (measured 2026-11-27)
+
+Driven again in Chromium with `speechSynthesis.speak` wrapped to log the text,
+the request time and `onstart`. At a play-like rate — one tap, eight space
+presses, crossings 517–1982 ms apart — the voice is **9 of 9: one through
+nine, in order, every one audible**, `onstart` landing 21–412 ms after the
+request. The same run confirmed the space bar: 5 synthetic `repeat: true`
+events spawned nothing, a press with a button focused left `defaultPrevented`
+false, and `scrollY` stayed 0.
+
+Then the swallow was isolated from the toy, cancel-and-speak driven directly:
+
+- **A single re-trigger never fails.** Speak a line, wait for its `onstart`,
+  then cancel and speak the next at 60 / 100 / 150 / 200 / 260 / 320 / 400 /
+  500 ms after that start: 8 of 8 started. So the 2026-11-18 reading of a
+  ~130 ms floor on *one* restart does not reproduce, and `SPEAK_FLOOR` is
+  guarding against something that is not there.
+- **A sustained chain fails about half the time, at any gap.** Ten lines, each
+  cancelling the last: gap 250 ms → 5 started, 300 → 5, 400 → 6, 600 → 9.
+  Raising the floor to 600 ms would buy reliability at the cost of the voice
+  running a second behind a fast count, which is the wrong trade for a flow
+  meter.
+- **No cancel strategy moves it.** `cancel(); speak()` in one task, `cancel()`
+  then `speak()` 40 ms later, and `cancel()` then waiting for the previous
+  utterance's `end`/`error` before speaking all produce the *byte-identical*
+  pattern at gap 250: `+..+..++.+`. Deterministic, and not about how the
+  restart is issued — it is Chromium's engine refusing to start while it is
+  tearing the previous line down.
+- **Speaking faster helps a little**, consistent with that: rate 2.5 at gap
+  250 ms gets 7 of 10 where rate 1 gets 5.
+
+Conclusion: `SPEAK_FLOOR` cannot fix this and is not what is saving the normal
+case — normal play simply never reaches the chain rate. The number is right
+every time; only mashing loses lines, and only recorded clips (item 2) fix
+that, where a re-trigger is a buffer source and cannot be refused. Leave the
+floor where it is as a tunable.
+
+`toWords()` checked against the extracted function for 0–1,000,000: correct
+throughout, including "one hundred and thirteen" and "nine hundred and
+ninety-nine thousand nine hundred and ninety-nine". Two cosmetic quirks, both
+unreachable in play: 1001 says "one thousand one" rather than "one thousand
+and one", and 1,000,000 falls back to the digits.
 
 ## Previous round (2026-11-18) — the implementation round
 
