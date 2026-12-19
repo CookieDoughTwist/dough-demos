@@ -74,11 +74,22 @@ const JUMP_SPEED_COUPLING = 0.18;
 // the sheep's own top speed after about 65 px of run-up.
 const DETERMINATION_STEP = 1.09; // speed multiplier per failed attempt
 const DETERMINATION_CAP = 1.5;
+// Speed alone was not enough: it only reaches the jump through
+// JUMP_SPEED_COUPLING, so flat out it was worth 9%, and a sheep more than that
+// below the cliff failed for ever (measured: 70-90 attempts in two minutes).
+// So a failed attempt also goes straight into the legs. EFFORT_STEP is how many
+// goes a weak sheep needs, i.e. how long the bumbling lasts; it tops out at a
+// proper jump, so nobody who has been stuck in a heap leaves like a rocket.
+const EFFORT_STEP = 0.03;        // jump power gained per failed attempt
+const EFFORT_FULL = 1.05;        // the most that effort can bring a jump up to
 // Locomotion saturates at the sheep's own top speed after about 65 px, so a
 // longer run-up buys nothing — and every px of it is lane the queue behind
 // cannot use. Measured: a failed jump blocks the lane for about a second, and
 // at 15% failures that was most of the fence's capacity.
-const RUNUP_WANT = 65;           // px of clear lane a sheep backs up for
+// Measured from the sheep's own take-off spot, not from wherever it fell: 65 px
+// back from the foot of the fence is still past the safe launch band, so every
+// retry went straight into the post.
+const RUNUP_WANT = 65;           // px of clear lane behind the take-off spot
 const RETREAT_FORCE = 0.0022;    // force, not velocity: a crowded lane physically
                                  // prevents the trot-back, and there is never a
                                  // velocity fight between two opposing sheep
@@ -501,7 +512,7 @@ export default function TooManySheep() {
         // busy lane into a jam, so the late tail is kept short.
         launchX: forced && forced.launchX != null ? forced.launchX
           : rand(-LAUNCH_X_JITTER * 1.6, LAUNCH_X_JITTER * 0.9),
-        attempts: 0, tries: 0, tryOpen: false, retreatTo: -9999, atLine: now,
+        attempts: 0, tries: 0, effort: 0, tryOpen: false, retreatTo: -9999, retreatAt: -9999, atLine: now,
         rejumpMs: REJUMP_MS * rand(0.8, 1.35),
         contacts: [],
       };
@@ -831,6 +842,9 @@ export default function TooManySheep() {
             // nothing holding it in: scramble forwards and over
             Body.setVelocity(b, { x: JUMP_VX * 0.82, y: -7.6 });
             s.lastJump = now;
+            // a scramble that falls back is a failed attempt like any other,
+            // or a sheep could scramble on the spot for ever and learn nothing
+            if (b.position.x < FENCE_X - 8) s.tryOpen = true;
             s.squash = -0.6;
             s.stuckFor = 0;
             boing(rand(0.72, 0.95) / Math.sqrt(s.scale));
@@ -855,12 +869,13 @@ export default function TooManySheep() {
         if (s.tryOpen && g && beforeFence && now - s.lastJump > 320) {
           s.tryOpen = false;
           s.tries++;
+          s.effort += EFFORT_STEP;
           s.speed = Math.min(s.baseSpeed * DETERMINATION_CAP, s.speed * DETERMINATION_STEP);
           if (LAME_TRIES_TO_CLEAR > 0 && s.tries >= LAME_TRIES_TO_CLEAR) s.power = 1;
           // Room to back up and have a proper run at it? The want is bounded
           // and saturating, and it never reverses past the first thing behind
           // it, so nothing here can escalate without end.
-          let room = RUNUP_WANT;
+          let room = RUNUP_WANT + Math.max(0, b.position.x - (JUMP_X + s.launchX));
           for (const o of S.sheep) {
             if (o === s) continue;
             const dx = b.position.x - o.body.position.x;
@@ -871,12 +886,13 @@ export default function TooManySheep() {
           if (room > 30) {
             s.dir = -1;
             s.retreatTo = b.position.x - room;
+            s.retreatAt = now;
             s.squash = 0.35;
             if (Math.random() < 0.5) bleat(rand(0.95, 1.3), 0.09);
           }
         }
         // ...and it has backed up far enough, or run out of room trying.
-        if (s.dir < 0 && beforeFence && (b.position.x <= s.retreatTo || (g && Math.abs(b.velocity.x) < 0.25 && now - s.lastJump > 900))) {
+        if (s.dir < 0 && beforeFence && (b.position.x <= s.retreatTo || (g && Math.abs(b.velocity.x) < 0.25 && now - s.retreatAt > 500))) {
           s.dir = 1;
           S.puffs.push({ x: b.position.x, y: GROUND_Y - 4, r: 6, a: 0.4 });
         }
@@ -890,7 +906,8 @@ export default function TooManySheep() {
           s.tryOpen = true;
           // what it is actually running at, not what it would like to be
           const coupling = 1 + JUMP_SPEED_COUPLING * (Math.abs(b.velocity.x) / RUN_SPEED - 1);
-          const j = clamp(s.power * coupling, 0.25, 2) + (short
+          const legs = Math.max(s.power, Math.min(s.power + s.effort, EFFORT_FULL));
+          const j = clamp(legs * coupling, 0.25, 2) + (short
             ? -SHORT_JUMP - rand(0, 0.04)
             : rand(-JUMP_JITTER, JUMP_JITTER));
           Body.setVelocity(b, { x: JUMP_VX * j, y: JUMP_VY * j });
@@ -909,7 +926,7 @@ export default function TooManySheep() {
           // Retreat by force, never by velocity: a crowded lane then
           // physically prevents the trot-back and there is no velocity fight
           // to lose, so two opposing sheep can never deadlock.
-          Body.applyForce(b, b.position, { x: -b.mass * RETREAT_FORCE, y: 0 });
+          if (b.velocity.x > -RUN_SPEED) Body.applyForce(b, b.position, { x: -b.mass * RETREAT_FORCE, y: 0 });
         } else if (g && b.velocity.x < s.speed) {
           // gentle, re-applied every frame: when the lane is blocked this
           // becomes shoving pressure, which is what builds the pile.
@@ -947,7 +964,7 @@ export default function TooManySheep() {
               S.puffs.push({ x: b.position.x + rand(-14, 14), y: b.position.y + rand(-14, 14), r: 4, a: 0.5 });
             }
           }
-          s.tries = 0; s.tryOpen = false; s.speed = s.baseSpeed;
+          s.tries = 0; s.effort = 0; s.tryOpen = false; s.speed = s.baseSpeed;
           if (S.phase === 'play') countOne(now);
         }
 
@@ -1006,7 +1023,8 @@ export default function TooManySheep() {
           || (JAM_TOTAL > 0 && S.sheep.length >= JAM_TOTAL)
           || (JAM_COUNT > 0 && S.count >= JAM_COUNT));
         if (jammed) triggerJam(now);
-        else if (now - S.lastTap > IDLE_SLEEP_MS) { S.phase = 'sleep'; S.phaseT = now; }
+        // nobody nods off while a sheep is still trying to get over
+        else if (now - S.lastTap > IDLE_SLEEP_MS && S.sheep.every((s) => s.counted)) { S.phase = 'sleep'; S.phaseT = now; }
       } else if (S.phase === 'farmer') {
         const dt = now - S.phaseT;
         S.farmerX += (636 - S.farmerX) * 0.055;
@@ -1444,7 +1462,7 @@ export default function TooManySheep() {
 
     // Dev console hook. `api` is the same list the debug panel drives, so a
     // measurement run is scriptable; see the report in TOO_MANY_SHEEP_NOTES.md.
-    if (import.meta.env && import.meta.env.DEV) window.__sheep = { S, engine, api: apiRef.current };
+    if (import.meta.env && import.meta.env.DEV) window.__sheep = { S, engine, step, api: apiRef.current };
 
     return () => {
       cancelAnimationFrame(raf);

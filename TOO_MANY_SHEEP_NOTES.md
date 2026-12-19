@@ -1,6 +1,80 @@
 # Too Many Sheep — notes
 
-## This round (2026-11-27) — space bar, and the voice measured properly
+## This round (2026-12-19) — every sheep gets over (v1)
+
+Playtest verdict: a great success with small children. The one complaint was
+the small sheep that never makes it. It was literally never: a weak sheep
+cleared in its first try or two or failed for ever (70-90 attempts in two
+minutes). The "progress is monotone" invariant did not hold, for two reasons:
+
+- **The run-up was measured from the wrong place.** 65 px back from the foot of
+  the fence is x = 334, already past the safe launch band, so every retry was a
+  late launch into the post. The retreat now goes back to the sheep's own
+  take-off spot *plus* `RUNUP_WANT`, when the lane allows. `retreatAt` also
+  stops a retreat being cancelled before it has started moving.
+- **Determination ran out below the cliff.** 1.5x speed through a coupling of
+  0.18 is worth 9%, and the weakest sheep (power 0.67) needs about 20%. Each
+  failed attempt now also adds `EFFORT_STEP` (0.03) to its jump, up to
+  `EFFORT_FULL` (1.05, a proper jump), given back on clearing.
+
+Also: a scramble on the near side that falls back counts as a failed attempt,
+and the scene does not fall asleep while a sheep is still trying.
+
+`EFFORT_STEP` is the knob for how long the bumbling lasts: lower = more tries.
+
+Measured by stepping the real scene in the browser with a simulated clock
+(`window.__sheep.step`, new on the dev hook):
+
+| solo sheep, seconds to clear | before (12 each, 120 s limit) | after (40 each) |
+| --- | --- | --- |
+| tiny, power 0.67 (worst case) | 0 of 12 ever | 40 of 40, median 12.5, max 18.1 |
+| normal, power 0.67 | 0 of 12 ever | 40 of 40, median 9.8, max 14.6 |
+| all four sizes x five powers | - | 800 of 800 |
+
+Tap, then hands off. 30 runs each; "stranded" = somebody still short of the
+fence 120 s after the last tap, drain = last tap to last sheep over:
+
+| taps | stranded before | stranded after | farmer before / after | drain after, median / max |
+| --- | --- | --- | --- | --- |
+| 1/s for 10 s | 6 | 0 | 0 / 0 | 1.0 / 6.4 s |
+| 2/s for 10 s | 1 | 0 | 0 / 0 | 1.5 / 11.5 s |
+| 2.5/s for 36 s | 7 | 0 | 11 / 8 | 13.1 / 45.1 s |
+| 3/s for 20 s | 7 | 0 | 3 / 2 | 15.4 / 34 s |
+| 4.5/s for 4 s | 5 | 0 | 2 / 0 | 14.2 / 21 s |
+| 4.5/s for 20 s | 1 | 0 | 21 / 24 | 58.2 / 64.7 s |
+| 10/s for 10 s | 3 | 0 | 25 / 14 | 63 / 71.1 s |
+
+The last two leave a field full of sheep, so a minute is the whole crowd
+draining, not one sheep struggling. Side effect to watch: a 10/s palm slam
+brings the farmer about half the time now, not most of it. Debug Pile-up is
+unchanged (9-10 of 15 over, farmer at 1.6-1.7 s).
+
+### Next game: Duck Lift (idea, nothing built)
+
+Wanted: mouse-cursor precision practice and a simple Zoombinis-like pipeline —
+click things in order, watch bodies respond. Decided against bolting it onto the
+sheep: that toy works because a tap *anywhere* counts.
+
+**A canal lock for ducks.** Ducks tumble into a low tub; their pond is up on a
+ledge. Click the tap: water rises and the ducks float up. Click the gate: they
+wash out along the ledge and slide into the pond. Click the plug: the tub
+drains for the next batch.
+
+- The order is enforced by water, not by a rule. Gate before tap: nothing, the
+  ducks are at the bottom. Plug left out: the tub never fills. Tap left on: it
+  overflows and ducks go everywhere. Wrong orders are gags, never failures.
+- Precision: three targets, starting huge and shrinking a little per batch,
+  with a fat invisible hit margin. Clicks only; no dragging.
+- Round one: one tub, three targets, about five ducks. Water is a level number
+  with inflow and outflow; buoyancy is a force from submerged depth.
+- Later: a second tub up the hill (a longer sequence), a crank to hold, then the
+  Zoombinis part — ducks in hats and a pond that wants only some of them.
+
+Runners-up: *penguin cannon* (load, aim, light the fuse; big payoff, but the
+order is a rule rather than physics) and *muddy pig wash* (hose, soap, fan; the
+charm is in the art, and little is simulated).
+
+## Earlier round (2026-11-27) — space bar, and the voice measured properly
 
 **Space is a tap.** `keydown` on the window, one sheep per press, same
 `triggerSheep()` call the pointer path uses now that the spawn is split out of
