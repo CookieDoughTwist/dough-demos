@@ -79,7 +79,9 @@ for a demo before touching it, and update it at the end of a round.
 ## Demo notes
 
 - `too-many-sheep`: reached its first major version on 2026-12-19, and is a
-  proven success with small children. `duck-lift` is next; not built yet.
+  proven success with small children.
+- `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
+  is `window.__duck`, the same shape as `__sheep`.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
   31 / 61 / 114 years (min / median / max). Balances underflow to 0 after ~100+
