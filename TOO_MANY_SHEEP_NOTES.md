@@ -52,30 +52,7 @@ unchanged (9-10 of 15 over, farmer at 1.6-1.7 s).
 **Spoken numbers are American style now**: "one hundred thirteen", no "and"
 (the 2026-11-27 entry below describes the old British wording).
 
-### Next game: Duck Lift (idea, nothing built)
-
-Wanted: mouse-cursor precision practice and a simple Zoombinis-like pipeline —
-click things in order, watch bodies respond. Decided against bolting it onto the
-sheep: that toy works because a tap *anywhere* counts.
-
-**A canal lock for ducks.** Ducks tumble into a low tub; their pond is up on a
-ledge. Click the tap: water rises and the ducks float up. Click the gate: they
-wash out along the ledge and slide into the pond. Click the plug: the tub
-drains for the next batch.
-
-- The order is enforced by water, not by a rule. Gate before tap: nothing, the
-  ducks are at the bottom. Plug left out: the tub never fills. Tap left on: it
-  overflows and ducks go everywhere. Wrong orders are gags, never failures.
-- Precision: three targets, starting huge and shrinking a little per batch,
-  with a fat invisible hit margin. Clicks only; no dragging.
-- Round one: one tub, three targets, about five ducks. Water is a level number
-  with inflow and outflow; buoyancy is a force from submerged depth.
-- Later: a second tub up the hill (a longer sequence), a crank to hold, then the
-  Zoombinis part — ducks in hats and a pond that wants only some of them.
-
-Runners-up: *penguin cannon* (load, aim, light the fuse; big payoff, but the
-order is a rule rather than physics) and *muddy pig wash* (hose, soap, fan; the
-charm is in the art, and little is simulated).
+The next game is a separate demo: see `DUCK_LIFT_NOTES.md`.
 
 ## Earlier round (2026-11-27) — space bar, and the voice measured properly
 

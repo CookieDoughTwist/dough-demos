@@ -3,6 +3,8 @@
 Small in-browser demos (Vite + React 19), deployed to
 https://cookiedoughtwist.github.io/dough-demos/ by `.github/workflows/deploy.yml`
 on every push to `main`. There is no separate review step: pushing to `main` publishes.
+On the owner's Windows machine a safety hook blocks Claude from running `git push`:
+commit, then give the owner the command.
 
 ## Commands
 
@@ -35,6 +37,16 @@ on every push to `main`. There is no separate review step: pushing to `main` pub
   `flex: 1; minWidth: 0`, which lets a panel shrink to a sliver), chart first on narrow
   screens, and canvases sized to their CSS box at devicePixelRatio.
 
+## Measuring a simulation
+
+Rare or slow behaviour is measured by stepping the live scene on a simulated
+clock, not by watching it. In dev, `window.__sheep` exposes `{ S, engine, step,
+api }`: override `performance.now` with a counter, call `step(t)` in a loop, and
+hundreds of runs take seconds. Reload the page afterwards. Yield between runs
+(`setTimeout 0`), since one long synchronous call kills the browser tool. To
+compare with the old version, put a temporary copy of it in `src/jsx/` and
+delete it before committing.
+
 ## Design principles
 
 - **Model the cause, not the symptom.** When something needs to stop, limit or
@@ -48,6 +60,9 @@ on every push to `main`. There is no separate review step: pushing to `main` pub
   cannot be tuned by playing.
 - **Measure, don't assert.** Finish a change by driving the running demo in the
   browser and reporting the actual numbers.
+- **Nothing stays stuck.** In the children's games, every bumble resolves by
+  itself if the player does nothing (the owner's target: within 30-45 s).
+- **Spoken numbers are American**: "one hundred thirteen", no "and".
 
 ## Working in rounds
 
@@ -56,12 +71,15 @@ explicitly ("don't have to resolve this round, but can we think about..."). A
 deferred item is thinking to deliver in writing, not work to start.
 
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
-(`TOO_MANY_SHEEP_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+(`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`,
+`ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
 ## Demo notes
 
+- `too-many-sheep`: reached its first major version on 2026-12-19, and is a
+  proven success with small children. `duck-lift` is next; not built yet.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
   31 / 61 / 114 years (min / median / max). Balances underflow to 0 after ~100+
