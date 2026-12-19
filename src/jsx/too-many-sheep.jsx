@@ -200,7 +200,7 @@ const SHOW_COUNT = true;         // the one bit of on-screen text; flip to false
 // ---------------------------------------------------------------------------
 
 // Spoken out in full, however far the count gets: the number is the reward for
-// a long calm run, and "a hundred and thirteen" takes long enough to say that
+// a long calm run, and "one hundred thirteen" takes long enough to say that
 // the voice doubles as the flow meter.
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
   'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
@@ -208,6 +208,7 @@ const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy',
   'eighty', 'ninety'];
 
+// American style, as taught in US schools: no "and" after the hundred.
 function toWords(n) {
   if (!Number.isFinite(n) || n < 0) return String(n);
   if (n < 20) return ONES[n];
@@ -217,7 +218,7 @@ function toWords(n) {
   }
   if (n < 1000) {
     const r = n % 100;
-    return ONES[Math.floor(n / 100)] + ' hundred' + (r ? ' and ' + toWords(r) : '');
+    return ONES[Math.floor(n / 100)] + ' hundred' + (r ? ' ' + toWords(r) : '');
   }
   if (n < 1000000) {
     const r = n % 1000;

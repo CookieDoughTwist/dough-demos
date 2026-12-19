@@ -49,6 +49,9 @@ draining, not one sheep struggling. Side effect to watch: a 10/s palm slam
 brings the farmer about half the time now, not most of it. Debug Pile-up is
 unchanged (9-10 of 15 over, farmer at 1.6-1.7 s).
 
+**Spoken numbers are American style now**: "one hundred thirteen", no "and"
+(the 2026-11-27 entry below describes the old British wording).
+
 ### Next game: Duck Lift (idea, nothing built)
 
 Wanted: mouse-cursor precision practice and a simple Zoombinis-like pipeline —
