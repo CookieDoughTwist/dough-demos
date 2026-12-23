@@ -43,7 +43,9 @@ Rare or slow behaviour is measured by stepping the live scene on a simulated
 clock, not by watching it. In dev, `window.__sheep` exposes `{ S, engine, step,
 api }`: override `performance.now` with a counter, call `step(t)` in a loop, and
 hundreds of runs take seconds. Reload the page afterwards. Yield between runs
-(`setTimeout 0`), since one long synchronous call kills the browser tool. To
+(a `MessageChannel` message; `setTimeout 0` is slowed to once a second in a hidden
+tab), since one long synchronous call kills the browser tool. Several tabs run
+cases in parallel. To
 compare with the old version, put a temporary copy of it in `src/jsx/` and
 delete it before committing.
 
@@ -71,7 +73,7 @@ explicitly ("don't have to resolve this round, but can we think about..."). A
 deferred item is thinking to deliver in writing, not work to start.
 
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
-(`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`,
+(`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
 `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
@@ -82,6 +84,8 @@ for a demo before touching it, and update it at the end of a round.
   proven success with small children.
 - `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
   is `window.__duck`, the same shape as `__sheep`.
+- `mushroom-rocket`: round one built 2026-12-22, not yet played by a child. Its dev
+  hook is `window.__mushroom` (also has `draw`).
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
   31 / 61 / 114 years (min / median / max). Balances underflow to 0 after ~100+
