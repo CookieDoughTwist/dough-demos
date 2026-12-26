@@ -5,7 +5,7 @@ cruiser ship where a human goes to Japan." The owner added: ports, a globe or ma
 that shows the voyage, familiarity with city and country names, a small-world-like
 welcome at each port, and that it plays itself without input.
 
-## Round one (2026-12-26) — built, not yet played by a child
+## Round one (2026-12-26) — played, and "a hit" (2026-12-26)
 
 `src/jsx/cruise-ship.jsx`, with the drawings in `cruise-ship-art.js` and the country
 shapes in `cruise-ship-map.js` (`.js`, so App.jsx does not list them).

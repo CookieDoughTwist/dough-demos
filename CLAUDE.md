@@ -74,7 +74,7 @@ deferred item is thinking to deliver in writing, not work to start.
 
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
 (`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
-`SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+`SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `SCRAPED_KNEE_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
@@ -90,8 +90,11 @@ for a demo before touching it, and update it at the end of a round.
   incoherent. Round two is sensible by default (real recipes) and silly only when the
   child puts something silly in; not yet played. Its dev hook is `window.__supper`. The owner dislikes surprise-egg style hooks: surprises come
   from the child's own choices, never from luck.
-- `cruise-ship`: round one built 2026-12-26, not yet played by a child. Its dev hook is
+- `cruise-ship`: round one built 2026-12-26, and a hit the same day. Its dev hook is
   `window.__cruise` (also has `draw`). Drawings and map data sit beside it as `.js` files.
+- `scraped-knee`: round one built 2026-12-26, not yet played by a child. The immune system,
+  true in outline (see its notes for what is simplified). Its dev hook is `window.__knee`
+  (also has `draw`); set `S.paused = true` to step it by hand.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
   31 / 61 / 114 years (min / median / max). Balances underflow to 0 after ~100+
