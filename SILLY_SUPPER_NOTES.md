@@ -6,7 +6,54 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
-## Round one (2026-12-26) — built, not yet played by a child
+## Round two (2026-12-26) — sensible unless the child is silly
+
+The owner's 4-year-old played round one and was not amused. The owner's reading:
+past a certain level of incoherence even a child does not find it funny, and
+perhaps it lacked sound effects. Everything was silly, so nothing was. Asked for:
+no eggs hatching guests for now, real recipes by default, everything dictated,
+silly things only when the child puts a silly item in. Half coherent is enough:
+pizza may come out of a pot.
+
+**This replaces anything below that disagrees with it.**
+
+- **Real recipes.** `RECIPES` has 13. The cart is matched against them (`dishOf`);
+  food the recipe has no use for is served *on the side*, never mixed in. No
+  recipe at all is a plain plate of food. When the cart becomes a dinner it says
+  so ("We can make pizza!"). What a recipe needs stands together on the shelves.
+- **Silly is a choice.** Only sock, soap, rubber duck and super hot pepper are
+  silly (`silly` in `FOODS`). They go in the dish and its name, tint the steam,
+  blow the lid off and make an eater react. Otherwise the lid just lifts and
+  everybody says yum. The sheep never picks one by itself, and a tap must be
+  nearer to pick one (`SILLY_REACH`). Beans, lemon, popcorn and ice cream no
+  longer do anything to an eater.
+- **Eggs that hatch are off** (`EGGS = 0`), not deleted; "+guest egg" in the debug
+  panel still makes one. The brown egg is food. If they come back, the sheep no
+  longer buys one by itself.
+- **Everything written is spoken, in the same words**, by one queue (`say`). No
+  line is cut off, and phases wait for the voice (`talking`). Only waiting names
+  are dropped when mashing; everything in the cart is named again at the pot,
+  counted by kind ("Two brown eggs!").
+- **Sound effects** are louder (`LOUD`, into a limiter), and there are new ones:
+  footsteps, shopping landing in the cart, a chime for a finished recipe,
+  munching, sloshing, squeaks, bubbles.
+
+Measured on a simulated clock with a stand-in voice (1 s + 45 ms a letter),
+min / median / max. None stuck, no line cut off, every dinner a real recipe:
+
+| random taps | runs | whole supper, s | things in the pot | eaten by the duck | silly suppers |
+| --- | --- | --- | --- | --- | --- |
+| none | 60 | 70 / 72 / 75 | 4 / 5 / 5 | 0 | 0 |
+| 1/s | 40 | 80 / 89 / 101 | 9 / 15 / 18 | 0 / 0 / 3 | 20 |
+| 4/s | 30 | 88 / 99 / 110 | 16 / 21 / 26 | 5 / 11 / 17 | 25 |
+| 10/s | 20 | 81 / 97 / 111 | 16 / 20 / 22 | 12 / 16 / 22 | 18 |
+
+So blind mashing still ends up silly. If that is wrong when watching: fewer
+`SILLY`, a smaller `SILLY_REACH`, or a silly shelf of its own.
+
+Not checked: the voice and effects have not been heard, nor tried on a real phone.
+
+## Round one (2026-12-26) — played once; see round two
 
 `src/jsx/silly-supper.jsx`. Shop (a sheep pushes the cart; tap a food and it
 jumps in) → kitchen (each food hops into the pot, counted aloud) → cook (tap to
@@ -103,8 +150,10 @@ The voice makes no sound in the Claude desktop browser pane (every line ends aft
 
 ## Next round: decide by watching
 
-- Do lines get cut off? Lengthen `BITE_MS` or `HATCH_MS`.
-- Is 26 s of shopping too long, or too short? `SHOP_LEN`.
+- Does he laugh at the sock now that the rest is sensible?
+- Is waiting for the voice too slow with a full cart? `NAMES_WAIT`, or a faster voice.
+- Is it loud enough? `LOUD`.
+- Dinner is still whole when everybody is full; it could get smaller with each bite.
 - Which reaction gets asked for again? Do more of those.
 - Is the end calm enough to walk away from?
 

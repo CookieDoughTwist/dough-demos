@@ -86,8 +86,9 @@ for a demo before touching it, and update it at the end of a round.
   is `window.__duck`, the same shape as `__sheep`.
 - `mushroom-rocket`: round one built 2026-12-22; by 2026-12-26 a success with the
   owner's 4-year-old. Its dev hook is `window.__mushroom` (also has `draw`).
-- `silly-supper`: round one built 2026-12-26, not yet played by a child. Its dev hook
-  is `window.__supper`. The owner dislikes surprise-egg style hooks: surprises come
+- `silly-supper`: round one (2026-12-26) did not amuse the owner's 4-year-old: too
+  incoherent. Round two is sensible by default (real recipes) and silly only when the
+  child puts something silly in; not yet played. Its dev hook is `window.__supper`. The owner dislikes surprise-egg style hooks: surprises come
   from the child's own choices, never from luck.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
