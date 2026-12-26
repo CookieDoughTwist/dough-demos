@@ -74,7 +74,7 @@ deferred item is thinking to deliver in writing, not work to start.
 
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
 (`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
-`ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+`SILLY_SUPPER_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
@@ -84,8 +84,11 @@ for a demo before touching it, and update it at the end of a round.
   proven success with small children.
 - `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
   is `window.__duck`, the same shape as `__sheep`.
-- `mushroom-rocket`: round one built 2026-12-22, not yet played by a child. Its dev
-  hook is `window.__mushroom` (also has `draw`).
+- `mushroom-rocket`: round one built 2026-12-22; by 2026-12-26 a success with the
+  owner's 4-year-old. Its dev hook is `window.__mushroom` (also has `draw`).
+- `silly-supper`: round one built 2026-12-26, not yet played by a child. Its dev hook
+  is `window.__supper`. The owner dislikes surprise-egg style hooks: surprises come
+  from the child's own choices, never from luck.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked
   against a NumPy run of the original Reddit setup: 100 seeds all reach 50%, at
   31 / 61 / 114 years (min / median / max). Balances underflow to 0 after ~100+

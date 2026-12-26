@@ -4,7 +4,7 @@ Asked for by the owner's son (4.5), who loves Too Many Sheep: "a mushroom game
 where it flies into space in a rocket ship to Mars and back". The story in his
 words: the mushrooms go to Mars, get their friends, and come home.
 
-## Round one (2026-12-22) — built, not yet played by a child
+## Round one (2026-12-22) — played, and "quite successful" (2026-12-26)
 
 `src/jsx/mushroom-rocket.jsx`. One verb: **a tap anywhere makes mushrooms
 bounce** (space bar too). What changes is the gravity. The one target is the big
