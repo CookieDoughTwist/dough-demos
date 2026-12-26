@@ -51,6 +51,9 @@ const DUCK_FULL = 0.045;         // how much one food swells the duck
 
 const SPEAK_FLOOR = 500;         // see the sheep notes: faster restarts of the
                                  // voice get swallowed. The newest line waits
+const NAMES_WAIT = 2;            // shopping is read out one whole name at a time,
+                                 // with this many waiting. Mashing drops the oldest
+const NAME_MAX_MS = 3000;        // in case the browser never says a line has ended
 const SOFT_GAP = 1900;           // a tap's chatter does not talk over a real line
 
 // The kitchen
@@ -523,29 +526,46 @@ export default function SillySupper() {
       eggs: [], hatchAt: 0, count: 0, countAt: 0, guests: [], dish: null, eaten: new Set(), bites: [], biteN: 0,
       puffs: [], rings: [], word: null, wordAt: -1e9, wordMs: 0, shake: 0,
       z: 1, cx: VW / 2, cy: VH / 2,
-      line: null, lastSay: -1e9, lastPick: 0, suppers: 0, log: [], rescued: 0,
+      line: null, names: [], saying: null, said: '', voiced: false, lastSay: -1e9, lastPick: 0, suppers: 0, log: [], rescued: 0,
     };
     let nextId = 1;
 
     // The newest line wins, and waits its turn if the last one only just began.
     // Whatever is said is written as well.
     function say(text, soft) {
-      if (soft && (S.line !== null || S.t - S.lastSay < SOFT_GAP)) return;
-      S.line = text;
+      if (soft && (S.line !== null || S.names.length || S.t - S.lastSay < SOFT_GAP)) return;
+      S.line = text; S.names = [];
+    }
+    // What goes in the cart is different: each name is let finish.
+    function sayName(text) {
+      S.names.push(text);
+      if (S.names.length > NAMES_WAIT) S.names.shift();
     }
     function write(text, ms = 1900) { S.word = String(text); S.wordAt = S.t; S.wordMs = ms; }
     function flushVoice(now) {
-      if (S.line === null || now - S.lastSay < SPEAK_FLOOR) return;
-      const text = S.line;
-      S.line = null; S.lastSay = now;
+      if (S.line !== null) {
+        if (now - S.lastSay < SPEAK_FLOOR) return;
+        const text = S.line;
+        S.line = null;
+        speak(text, now);
+      } else if (S.names.length && (!S.saying || now - S.lastSay >= NAME_MAX_MS)) speak(S.names.shift(), now);
+    }
+    const talking = (now) => S.names.length > 0 || (S.saying !== null && now - S.lastSay < NAME_MAX_MS);
+    function speak(text, now) {
+      S.lastSay = now; S.said = text;
       const ss = window.speechSynthesis;
       if (!ss || !actx) return;
       try {
-        ss.cancel();
+        // only when there is something to cut off: a restart can get swallowed
+        if (S.saying) ss.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'en-US'; u.pitch = 1.25; u.rate = 1.0;
+        const over = () => { if (S.saying === u) S.saying = null; };
+        u.onstart = () => { S.voiced = true; };
+        u.onend = over; u.onerror = over;
+        S.saying = u;
         ss.speak(u);
-      } catch (e) { /* speech is a nice-to-have */ }
+      } catch (e) { S.saying = null; /* speech is a nice-to-have */ }
     }
     function puff(x, y, vx, vy, c, r, grow = 0.2, fade = 0.02, g = 0) {
       if (S.puffs.length < 240) S.puffs.push({ x, y, vx, vy, c, r, grow, fade, g, life: 1 });
@@ -605,7 +625,7 @@ export default function SillySupper() {
       Body.setAngularVelocity(f.body, rand(-0.12, 0.12));
       S.lastPick = now;
       const name = q.egg ? HATCH[q.kind].egg : FOODS[q.kind].say;
-      say(cap(name) + '!'); write(cap(name));
+      sayName(cap(name) + '!'); write(cap(name));
       pop(rand(0.9, 1.3));
       for (let i = 0; i < 5; i++) puff(x, y + 10, rand(-1.6, 1.6), rand(-1.4, 0.4), '#ffffff', rand(3, 6));
     }
@@ -614,7 +634,7 @@ export default function SillySupper() {
       const inCart = S.loose.filter((f) => !f.spilt);
       const rolling = S.scroll < SHOP_LEN;
       if (rolling) S.scroll += SCROLL;
-      else if (now - S.lastPick > 900) goTo(goHome, now);
+      else if (now - S.lastPick > 900 && !talking(now)) goTo(goHome, now);
       if (rolling && now - S.lastPick > IDLE_PICK_MS && inCart.length < IDLE_PICK_UNTIL) {
         const near = S.stock.filter((q) => { const x = shelfAt(q)[0]; return x > 260 && x < 860; });
         // an egg by the end, so that nobody misses the hatching
@@ -1155,6 +1175,12 @@ export default function SillySupper() {
       unlockAudio();
       tapAt(...toScene(e), performance.now());
     }
+    // A touch only counts as permission to make sound once the finger lifts, so
+    // until the voice has been heard, the line just asked for is asked for again.
+    function onUp(e) {
+      unlockAudio();
+      if (e.pointerType !== 'mouse' && !S.voiced && S.said && S.t - S.lastSay < 1500) speak(S.said, S.t);
+    }
     function onKey(e) {
       if (e.code !== 'Space') return;
       if (e.target.closest && e.target.closest('button, a, input')) return;
@@ -1170,6 +1196,7 @@ export default function SillySupper() {
       if (document.hidden) actx.suspend(); else actx.resume();
     };
     canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('touchstart', swallow, { passive: false });
     canvas.addEventListener('contextmenu', swallow);
     window.addEventListener('keydown', onKey);
@@ -1206,7 +1233,7 @@ export default function SillySupper() {
     }
 
     function reset() {
-      Object.assign(S, { next: null, suppers: 0, log: [], rescued: 0, line: null, lastSay: -1e9, shake: 0 });
+      Object.assign(S, { next: null, suppers: 0, log: [], rescued: 0, line: null, names: [], lastSay: -1e9, shake: 0 });
       S.t = performance.now();
       openShop(S.t);
     }
@@ -1214,6 +1241,8 @@ export default function SillySupper() {
       if (S.phase === 'shop') toBody(kind, egg, CX + rand(-50, 50), CT - 40 - i * 26);
       else if (S.phase === 'unload') S.load.push({ kind, egg, x: 100, y: 380, a: 0 });
     }
+    // Coming from the menu, there has been a click already: talk from the start.
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive) unlockAudio();
     reset();
     raf = requestAnimationFrame(frame);
 
@@ -1243,6 +1272,7 @@ export default function SillySupper() {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('keydown', onKey);
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('touchstart', swallow);
       canvas.removeEventListener('contextmenu', swallow);
       apiRef.current = null;

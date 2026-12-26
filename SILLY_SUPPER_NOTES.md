@@ -74,6 +74,33 @@ Sound and the voice have not been listened to; the pauses between lines
 (`BITE_MS`, `HATCH_MS`) are guesses. Not tried on a real phone or tablet. In
 portrait the scene is a narrow strip: turn the phone sideways.
 
+## Reading the shopping aloud (2026-12-26)
+
+Asked for: read aloud what goes in the cart. It was meant to already, but each
+pick cut off the name before it, and names take 1.5-1.9 s (Windows voice, timed).
+
+- Names now queue (`sayName`) and are let finish, with at most `NAMES_WAIT` = 2
+  waiting; mashing drops the oldest. Everything else still cuts in (`say`).
+- The shop does not close in the middle of a name.
+- A touch may only count as permission for sound when the finger lifts, so until
+  the voice has been heard the line is asked for again on `pointerup`.
+- Coming from the menu it talks before the first tap. On a direct load the browser
+  forbids that.
+
+Simulated clock and a stand-in voice (1 s + 45 ms a letter), one shop each.
+Names finished / picked:
+
+| a tap every | before | after |
+| --- | --- | --- |
+| never | 6 / 6 | 6 / 6 |
+| 2 s | 12 / 12 | 12 / 13 (one picked as the shop faded out) |
+| 1 s | 0 / 25 | 19 / 28 |
+| 0.5 s | 1 / 36 | 14 / 36 |
+| 0.25 s | 1 / 36 | 14 / 36 |
+
+The voice makes no sound in the Claude desktop browser pane (every line ends after
+2 ms), so this has not been heard, nor tried on a real touch device.
+
 ## Next round: decide by watching
 
 - Do lines get cut off? Lengthen `BITE_MS` or `HATCH_MS`.
