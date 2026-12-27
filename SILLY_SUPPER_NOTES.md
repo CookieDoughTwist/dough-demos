@@ -6,6 +6,23 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round four (2026-12-27) — in progress: choosing a look
+
+The owner finds round three's eaters in the uncanny valley. (A guess at why: shaded
+faces with real eyes and mouths, on animals with human arms and cutlery.) So:
+
+- **Four looks**, all without arms: Shop animals (flat, from the side, like the duck
+  behind the cart), Little dots, Crayon (lines that wiggle), Googly puppets (the whole
+  head opens). "next look" in the debug panel steps through them and remembers. **When
+  one is chosen, delete the others** and that button from `silly-supper-art.js` and the
+  debug panel, and make the sheep with the cart match it.
+- **The sheep is on four legs again**: three walk, the fourth pushes.
+- **More from the oven**: oatmeal cookies (oats, flour, egg), baked fish (fish, lemon)
+  and baked potato (potato, cheese), with two new foods, oats and potato. `whole` food
+  goes into the oven as it is instead of becoming batter. 14 of the 17 recipes
+  (`DINNERS`) are on the shelves each trip, so there is still room for extras.
+- The four newest recipes stand last in `RECIPES`, so a draw goes to an older dinner.
+
 ## Round three (2026-12-27) — feedback from the family, and a great deal of food
 
 Round two's coherence greatly improved engagement. What the family

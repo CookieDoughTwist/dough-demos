@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
-import { drawEater, drawEaterArms, drawSheepWalking, isEater } from './silly-supper-art.js';
+import { LOOKS, drawEater, drawSheepPushing, isEater } from './silly-supper-art.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 
@@ -44,6 +44,7 @@ const SLOT = 104;                // between things on a shelf
 const SHELVES = [150, 268];      // the boards
 const EGGS = 0;                  // eggs that hatch a guest, each trip. Off for now
                                  // (was 4): dinner had too much going on
+const DINNERS = 14;               // recipes on the shelves each trip; the rest is extras
 const SILLY = 4;                 // silly things on the shelves each trip
 const FLY_STEPS = 50;            // shelf to cart
 const REACH = 80;                // how near a tap must be to a food
@@ -90,7 +91,7 @@ const OVEN = { x: 330, y: 446, w: 196, h: 62 };
 const NEST = { x: 462, y: 372 };
 // where dough comes out round the oven door: across, down, size
 const BLOBS = [[-1, -0.7, 24], [-1.02, 0.35, 30], [1, -0.5, 27], [1.03, 0.5, 22], [-0.55, -1.05, 26], [0, -1.15, 32], [0.6, -1.02, 24], [-0.3, 1.1, 20], [0.45, 1.12, 24]];
-const HANDLE = [CL - 38, CT + 16]; // where the sheep has hold of the cart
+const HANDLE = [CL - 38, CT + 62]; // where the sheep has hold of the cart
 const CART_DX = 100 - CX;
 const SEATS = { l: 575, r: 922, y: 312 };
 const PLATE = { x: 748, y: 446 };
@@ -122,6 +123,8 @@ const FOODS = {
   strawberry: { say: 'red strawberry', n: 'strawberry', c: [232, 60, 90], many: 'red strawberries' },
   blueberry: { say: 'sweet blueberries', n: 'blueberry', c: [80, 96, 200], some: true, one: 'bunch of blueberries', many: 'bunches of blueberries' },
   icecream: { say: 'cold ice cream', n: 'ice cream', c: [250, 226, 210], box: [28, 44], some: true, one: 'scoop of ice cream', many: 'scoops of ice cream' },
+  oats: { say: 'box of oats', n: 'oat', c: [226, 200, 158], box: [30, 38], many: 'boxes of oats' },
+  potato: { say: 'brown potato', n: 'potato', c: [214, 176, 116], many: 'brown potatoes' },
   popcorn: { say: 'crunchy popcorn', n: 'popcorn', c: [250, 238, 200], box: [32, 38], some: true, one: 'box of popcorn', many: 'boxes of popcorn' },
 
   sock: { say: 'stinky sock', c: [130, 150, 90], box: [34, 38], silly: true, does: 'stink', cry: ['Yuck! That’s stinky!', 'Yuck! Stinky, stinky!'] },
@@ -138,7 +141,8 @@ const SIDES = [...FRUIT, 'milk', 'popcorn'];   // nice next to anything
 // show: what can be seen in the dish, repeated up to fill pieces.
 // bite: what a guest gets. a: one of it is "a" something. of: how several are
 // counted ("two plates of spaghetti"); without it, "two pizzas".
-// bake: goes in the oven. Any order; the one that uses most of the cart wins.
+// bake: goes in the oven. whole: goes in as it is, not stirred into a batter.
+// Any order; the one that uses most of the cart wins.
 const listed = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' : '') + a[a.length - 1];
 const names = (kinds) => listed(kinds.map((k) => FOODS[k].n));
 const RECIPES = [
@@ -153,14 +157,18 @@ const RECIPES = [
   { id: 'fruit', draw: 'soup', needs: [FRUIT, FRUIT], opt: FRUIT, show: FRUIT, fill: 8, sauce: [250, 214, 160], name: () => 'fruit salad', of: ['bowl', 'bowls'], bite: 'some fruit salad' },
   { id: 'cake', draw: 'cake', bake: true, needs: [['flour'], ['egg'], FRUIT], opt: ['milk'], show: FRUIT, fill: 5,
     name: (h) => names(h.filter((k) => FRUIT.includes(k)).slice(0, 1)) + ' cake', a: true, bite: 'some cake' },
-  { id: 'pie', draw: 'pie', bake: true, needs: [['flour'], FRUIT], opt: [], show: FRUIT, fill: 1,
-    name: (h) => names(h.filter((k) => FRUIT.includes(k)).slice(0, 1)) + ' pie', a: true, bite: 'some pie' },
   { id: 'pancakes', draw: 'pancakes', needs: [['flour'], ['egg'], ['milk']], opt: FRUIT, show: FRUIT, fill: 4,
     name: (h) => { const f = h.filter((k) => FRUIT.includes(k)); return (f.length ? names(f.slice(0, 1)) + ' ' : '') + 'pancakes'; }, of: ['stack', 'stacks'], bite: 'some pancakes' },
   { id: 'omelet', draw: 'omelet', needs: [['egg'], ['cheese']], opt: ['tomato', 'broccoli'], show: ['tomato', 'broccoli'], name: () => 'cheese omelet', a: true, bite: 'some omelet' },
   { id: 'sundae', draw: 'sundae', needs: [['icecream'], FRUIT], opt: FRUIT, show: FRUIT, fill: 3, sauce: [120, 70, 44], name: () => 'ice cream sundae', a: true, bite: 'some ice cream sundae' },
   { id: 'fishrice', draw: 'rice', needs: [['fish'], ['rice']], opt: ['lemon', 'broccoli'], show: ['lemon', 'broccoli', 'fish'], name: () => 'fish and rice', of: ['plate', 'plates'], bite: 'some fish and rice' },
   { id: 'ricebeans', draw: 'rice', needs: [['rice'], ['beans']], opt: [], show: ['beans'], fill: 5, name: () => 'rice and beans', of: ['plate', 'plates'], bite: 'some rice and beans' },
+  // last, so that in a draw the older dinners win
+  { id: 'pie', draw: 'pie', bake: true, needs: [['flour'], FRUIT], opt: [], show: FRUIT, fill: 1,
+    name: (h) => names(h.filter((k) => FRUIT.includes(k)).slice(0, 1)) + ' pie', a: true, bite: 'some pie' },
+  { id: 'cookies', draw: 'cookies', bake: true, needs: [['oats'], ['flour'], ['egg']], opt: [], show: [], name: () => 'oatmeal cookies', of: ['plate', 'plates'], bite: 'some cookies' },
+  { id: 'bakedfish', draw: 'bakedfish', bake: true, whole: true, needs: [['fish'], ['lemon']], opt: ['broccoli'], show: ['lemon', 'broccoli'], name: () => 'baked fish', of: ['plate', 'plates'], bite: 'some baked fish' },
+  { id: 'potatoes', draw: 'potatoes', bake: true, whole: true, needs: [['potato'], ['cheese']], opt: ['broccoli'], show: ['broccoli'], fill: 2, name: () => 'baked potato', a: true, bite: 'some baked potato' },
 ];
 // What a recipe still needs. Each entry is a list of foods that would do.
 function missing(r, have) {
@@ -186,7 +194,7 @@ function portions(r, count) {
     n++;
   }
 }
-const plural = (text) => text + (/ch$/.test(text) ? 'es' : 's');
+const plural = (text) => text + (/(ch|potato)$/.test(text) ? 'es' : 's');
 // "pizza", "a cheese omelet", "sixty pizzas", "two plates of spaghetti"
 const helpings = (r, name, n) => (n > 1 ? toWords(n) + ' ' + (r.of ? r.of[1] + ' of ' + name : plural(name)) : r.a ? an(name) : name);
 const oneOf = (r, name, n) => (n === 1 ? 'one ' + (r.of ? r.of[0] + ' of ' + name : name) : helpings(r, name, n));
@@ -264,8 +272,10 @@ const SAY = {
   intoMany: ['Wow! {N}!', 'So many! {N}!', 'Look at that! {N}!'],
   stir: ['Stir the pot! Round and round!', 'Cook, cook, cook! Stir the pot!', 'Bubble, bubble! Stir the pot!'],
   mix: ['Mix, mix, mix! Stir the bowl!', 'Mix it all up! Round and round!', 'Stir the bowl! Around it goes!'],
+  toss: ['Mix it all up! Round and round!', 'Round and round! Mix it up!'],
   oven: ['Now it goes in the oven!', 'Into the hot oven!', 'Open the oven! In it goes!'],
   bake: ['Look! It’s getting bigger!', 'It’s baking! It smells so good!', 'Look in the window! It’s baking!'],
+  bakeWhole: ['It’s baking! It smells so good!', 'Look in the window! It’s baking!', 'Can you smell it? It’s baking!'],
   ready: ['{D}!', 'Look! {D}!', 'Dinner is ready! {D}!', 'Yum! {D}!'],
   readyOdd: ['Uh-oh! {D}!', 'Oh no! {D}!', 'Oh my! {D}!'],
   readyMany: ['Wow! {D}!', 'Oh my! {D}!', 'That’s a lot of food! {D}!'],
@@ -312,6 +322,11 @@ function bestVoice() {
   const all = voices();
   return all.find((v) => v.name === chosen && !badVoices.has(v.name)) || all.find((v) => !badVoices.has(v.name)) || null;
 }
+// how the three eaters are drawn, while a look is being chosen
+const LOOK_KEY = 'silly-supper-look';
+let look = 1;
+try { look = LOOKS.findIndex((q) => q.name === window.localStorage.getItem(LOOK_KEY)); } catch (e) { /* private browsing */ }
+if (look < 0) look = 1;
 const VOICE_KEY = 'silly-supper-voice';
 try { chosen = window.localStorage.getItem(VOICE_KEY); } catch (e) { /* private browsing */ }
 const VOICE_LATE_MS = 2500;      // a voice from the network that has said nothing by now will not
@@ -553,6 +568,15 @@ const DRAW_FOOD = {
     c.fillStyle = '#8fce5a'; for (let i = 0; i < 6; i++) dot(c, Math.cos(i * 1.05) * 7, Math.sin(i * 1.05) * 6, 7);
     c.fillStyle = '#c9ec9a'; oval(c, 0, 0, 6, 7); line(c, [[0, 16], [0, 0]], '#e6f7cc', 2.5);
   },
+  oats(c) {
+    c.fillStyle = '#c8553d'; box(c, -15, -17, 30, 36, 4); c.fillStyle = '#f3e3c3'; oval(c, 0, -17, 15, 4.5); c.fillStyle = '#fbf3e0'; oval(c, 0, 3, 11, 11);
+    c.fillStyle = '#d3ad72'; for (const [x, y, a] of [[-4, 0, 0.5], [4, -1, -0.5], [0, 5, 0.1], [-5, 7, -0.4], [6, 6, 0.6]]) oval(c, x, y, 3.8, 2.1, a);
+  },
+  potato(c) {
+    c.fillStyle = '#b98a50'; oval(c, 0, 2, 21, 14, -0.15); c.fillStyle = '#cfa066'; oval(c, -1, 0, 19, 12, -0.15);
+    c.fillStyle = '#9c7038'; for (const [x, y] of [[-9, -2], [4, 4], [10, -4], [-3, 6]]) oval(c, x, y, 1.8, 1.2);
+    c.fillStyle = 'rgba(255,240,210,0.45)'; oval(c, -7, -6, 6, 2.6, -0.3);
+  },
   flour(c) {
     c.fillStyle = '#f7f1e2'; box(c, -16, -19, 32, 38, 5); c.fillStyle = '#d9c9a6'; box(c, -16, -19, 32, 8, 3);
     line(c, [[0, 14], [0, -5]], '#c98f36', 2.5);
@@ -625,7 +649,7 @@ function drawEgg(c, kind, x, y, a = 0, s = 1, cracks = 0) {
 // A guest, seen from the front, from the chest up. Origin: middle of the face.
 function drawGuest(c, g, now) {
   const { kind } = g;
-  if (isEater(kind)) { drawEater(c, g, now); return; }
+  if (isEater(kind)) { drawEater(c, g, now, LOOKS[look]); return; }
   const col = ANIMAL[kind].c;
   const face = g.tint ? g.tint : col;
   c.fillStyle = face; c.strokeStyle = 'rgba(42,36,48,0.35)'; c.lineWidth = 1.8;
@@ -704,6 +728,7 @@ function drawGuest(c, g, now) {
 // (squashed when there are very many, so that the tower can still be looked at).
 const TALLEST = 900;
 const BUILD = {
+  cookies: { base: 62, step: 24 }, bakedfish: { base: 66, step: 34 }, potatoes: { base: 60, step: 34 },
   pizza: { base: 48, step: 15 }, pie: { base: 66, step: 30 }, cake: { base: 100, step: 34 }, pancakes: { base: 84, step: 52 },
   sandwich: { base: 100, step: 0 }, omelet: { base: 62, step: 30 }, soup: { base: 86, step: 44 },
   spaghetti: { base: 72, step: 26 }, rice: { base: 78, step: 26 }, sundae: { base: 128, step: 46 }, plate: { base: 66, step: 0 },
@@ -844,6 +869,33 @@ function drawDish(c, d, left, now, sideX = [-146, 146]) {
         : drawFood(c, k, ((i * 53) % 128) - 62, -32 - ((i * 7) % 12), Math.sin(i * 1.7) * 0.5, 0.6)));
     });
     top = -26 - (N - 1) * p;
+  } else if (d.type === 'cookies') {
+    stack(() => {
+      for (const [x, y] of [[-46, -16], [46, -16], [0, -18], [-24, -21 - Math.min(9, p * 0.4)], [24, -21 - Math.min(9, p * 0.4)]]) {
+        c.fillStyle = '#a86c30'; oval(c, x, y + 4, 27, 9); c.fillStyle = '#d29a55'; oval(c, x, y, 27, 9);
+        c.fillStyle = '#efd3a0'; for (const [u, v] of [[-14, 0], [-4, -4], [8, -3], [15, 2], [1, 3]]) oval(c, x + u, y + v, 3.6, 1.6, u);
+        c.fillStyle = '#6e4424'; for (const [u, v] of [[-8, 2], [4, 0], [11, 4]]) oval(c, x + u, y + v, 2.4, 1.6);
+      }
+    });
+    top = -34 - (N - 1) * p;
+  } else if (d.type === 'bakedfish') {
+    stack((_, last) => {
+      c.fillStyle = '#c96f4a'; c.beginPath(); c.moveTo(-84, -30); c.lineTo(-70, -8); c.lineTo(70, -8); c.lineTo(84, -30); c.fill();
+      c.fillStyle = '#e08a62'; oval(c, 0, -30, 85, 15); c.fillStyle = '#f6e6c4'; oval(c, 0, -30, 75, 11);
+      c.save(); c.translate(0, -36); c.scale(1.9, 1.25); fillPath(c, '#c98a45', 'M12 0 L27 -13 L24 0 L27 13 Z'); c.fillStyle = '#e2ad66'; oval(c, -3, 0, 21, 12); c.fillStyle = '#f0c98c'; oval(c, -6, -4, 13, 4.5); c.strokeStyle = '#7a4a20'; c.lineWidth = 1.8; c.beginPath(); c.arc(-15, -2.5, 2.8, 0.2, 2.9); c.stroke(); c.restore();
+      for (const x of [-8, 12, 32]) { c.fillStyle = '#f3dc3a'; oval(c, x, -42, 11, 7); c.fillStyle = '#fdf6b8'; oval(c, x, -42, 8, 4.8); line(c, [[x - 6, -42], [x + 6, -42]], '#f3dc3a', 1.4); }
+      if (last) each((k, i) => { if (k !== 'lemon') drawFood(c, k, i % 2 ? 56 : -58, -36, 0, 0.6); });
+    });
+    top = -46 - (N - 1) * p;
+  } else if (d.type === 'potatoes') {
+    stack((_, last) => {
+      for (const x of [-37, 37]) {
+        c.fillStyle = '#a5743a'; oval(c, x, -24, 39, 19); c.fillStyle = '#c39052'; oval(c, x, -27, 37, 16); c.fillStyle = '#fbeeb9'; oval(c, x, -32, 29, 10);
+        c.fillStyle = '#fbbf38'; oval(c, x, -35, 24, 8); for (const [u, l] of [[-15, 15], [2, 20], [16, 13]]) box(c, x + u - 5, -35, 10, l, 5);
+      }
+      if (last) each((k, i) => drawFood(c, k, i % 2 ? 37 : -37, -47, 0, 0.5));
+    });
+    top = -44 - (N - 1) * p;
   } else if (d.type === 'pie') {
     stack((_, last) => {
       c.fillStyle = '#9aa7bb'; c.beginPath(); c.moveTo(-80, -30); c.lineTo(-62, -8); c.lineTo(62, -8); c.lineTo(80, -30); c.fill();
@@ -937,12 +989,21 @@ function drawDish(c, d, left, now, sideX = [-146, 146]) {
 
 // What is in the oven, seen through the window. heat: 0 raw .. 1 baked.
 function drawBaking(c, d, heat, now, bounce) {
-  const shelves = Math.min(3, d.n), low = d.type !== 'cake';
+  const shelves = Math.min(3, d.n), low = d.type !== 'cake', flat = d.type === 'cookies';
   const brown = [0, 1, 2].map((i) => lerp([250, 232, 196][i], [214, 146, 70][i], heat));
   for (let i = 0; i < shelves; i++) {
     c.save();
     c.translate((i - (shelves - 1) / 2) * (shelves > 1 ? 60 : 0), 0); c.scale(shelves > 1 ? 0.62 : 1, (shelves > 1 ? 0.8 : 1) * (1 + bounce * 0.12));
-    if (d.type === 'pizza') {
+    if (d.r.whole) {
+      // it goes in as it is, and browns
+      c.fillStyle = '#c96f4a'; c.beginPath(); c.moveTo(-66, -17); c.lineTo(-56, 0); c.lineTo(56, 0); c.lineTo(66, -17); c.fill(); c.fillStyle = '#e08a62'; oval(c, 0, -17, 66, 8);
+      if (d.type === 'bakedfish') { c.save(); c.translate(0, -23); c.scale(1.7, 1.05); DRAW_FOOD.fish(c); c.restore(); c.fillStyle = '#f3dc3a'; for (const x of [-20, 2, 22]) oval(c, x, -28, 8, 4.5); } else for (const x of [-36, 0, 36]) { drawFood(c, 'potato', x, -24, 0, 0.85); c.fillStyle = 'rgba(251,191,56,' + heat.toFixed(2) + ')'; oval(c, x, -31, 13, 5); }
+      c.fillStyle = 'rgba(190,110,40,' + (heat * 0.28).toFixed(3) + ')'; oval(c, 0, -22, 56, 13);
+    } else if (flat) {
+      // balls of dough go flat
+      c.fillStyle = '#8791a3'; oval(c, 0, -3, 68, 7);
+      for (const x of [-44, -15, 15, 44]) { c.fillStyle = rgb(brown.map((v) => v * 0.8)); oval(c, x, -7, 9 + heat * 6, 9 - heat * 4); c.fillStyle = rgb(brown); oval(c, x, -9, 9 + heat * 6, 8 - heat * 4); c.fillStyle = '#6e4424'; for (const u of [-4, 3]) dot(c, x + u, -10 + (u > 0 ? 2 : 0), 1.5); }
+    } else if (d.type === 'pizza') {
       c.fillStyle = '#8791a3'; oval(c, 0, -3, 68, 8);
       c.fillStyle = rgb(brown); oval(c, 0, -8 - heat * 3, 62, 11 + heat * 3); c.fillStyle = '#d8462e'; oval(c, 0, -11 - heat * 4, 54, 8 + heat); c.fillStyle = '#fbd05a'; oval(c, 0, -12 - heat * 4, 50, 6.5 + heat);
       c.fillStyle = '#d8301f'; for (const x of [-32, -10, 14, 35]) oval(c, x, -13 - heat * 4 + (x % 3), 8, 3);
@@ -968,7 +1029,7 @@ const DEBUG = [
   ['+guest egg', (a) => a.egg()],
   ...SILLY_KINDS.map((k) => ['+' + k, (a) => a.only(k)]),
   ...RECIPES.map((r) => [r.id, (a) => a.recipe(r.id)]),
-  ...RECIPES.filter((q) => ['pizza', 'pancakes', 'spaghetti'].includes(q.id)).map((q) => ['60 x ' + q.id, (a) => a.recipe(q.id, 60)]),
+  ...RECIPES.filter((q) => ['pizza', 'pancakes', 'spaghetti', 'cookies'].includes(q.id)).map((q) => ['60 x ' + q.id, (a) => a.recipe(q.id, 60)]),
   ['Next', (a) => a.next()],
   ['Reset', (a) => a.reset()],
 ];
@@ -980,6 +1041,7 @@ export default function SillySupper() {
   const readoutRef = useRef(null);
   const [showDebug, setShowDebug] = useState(false);
   const [voiceName, setVoiceName] = useState('');
+  const [lookName, setLookName] = useState(LOOKS[look].name);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -1102,7 +1164,7 @@ export default function SillySupper() {
       const odd = [...shuffle(SILLY_KINDS), ...shuffle(SILLY_KINDS)].slice(0, SILLY), oddAt = spread(SILLY, 0.6);
       // What a recipe needs stands together, so that tapping things next to each
       // other makes a real dinner.
-      const food = shuffle(RECIPES).flatMap((r) => {
+      const food = shuffle(RECIPES).slice(0, DINNERS).flatMap((r) => {
         const got = [];
         for (const alt of r.needs) got.push(shuffle(alt.filter((q) => !got.includes(q)))[0]);
         return got;
@@ -1279,7 +1341,7 @@ export default function SillySupper() {
     const newGuest = (kind, grown) => ({
       kind, grown, x: NEST.x, y: NEST.y - 20, from: null, hop: 0, full: 0, mood: 'calm', tint: null, blink: rand(0, 3000),
       until: 0, does: null, look: -1, lookY: 0, id: nextId++,
-      open: 0, chew: 0, lift: 0, lean: 0, sq: 0, sqv: 0, lag: 0, lagv: 0, bang: 0, chewT: 0, after: null, big: 1,
+      open: 0, chew: 0, lean: 0, face: -1, sq: 0, sqv: 0, lag: 0, lagv: 0, bang: 0, chewT: 0, after: null, big: 1,
     });
     const seat = (i, n) => lerp(SEATS.l, SEATS.r, (i + 0.5) / n);
     // everybody moves up to make room for a dinner that they could not see over
@@ -1328,7 +1390,7 @@ export default function SillySupper() {
       if (!S.load.length && !S.hops.length && !talking() && now - S.since > 1500 && now > S.lastHop) {
         S.hatchAt = now + 3000;
         S.dish = dishOf(S.order, S.cooking); S.bake = S.dish.bake;
-        if (S.bake) { setPhase('mix', now); say(phrase('mix')); return; }
+        if (S.bake) { setPhase('mix', now); say(phrase(S.dish.r.whole ? 'toss' : 'mix')); return; }
         S.lid = { x: POT.x, y: -60, vy: 0, vx: 0, a: 0, on: false };
         setPhase('cook', now);
         say(phrase('stir'));
@@ -1394,7 +1456,7 @@ export default function SillySupper() {
       const t = now - S.trayAt, inside = t > DOOR_MS + TRAY_MS;
       S.door += ((inside ? 0 : 1) - S.door) * 0.14;
       if (inside && !S.shut) { S.shut = true; clunk(); }
-      if (t > DOOR_MS + TRAY_MS + 900 && S.shut === true) { S.shut = 'said'; say(phrase('bake')); }
+      if (t > DOOR_MS + TRAY_MS + 900 && S.shut === true) { S.shut = 'said'; say(phrase(S.dish.r.whole ? 'bakeWhole' : 'bake')); }
       return t > 2 * DOOR_MS + TRAY_MS;
     }
     const eggX = (i) => NEST.x + (i - 1.5) * 25;
@@ -1561,10 +1623,11 @@ export default function SillySupper() {
         const b = S.bites.find((q) => q.g === g && q.q < 1), wow = g.mood === 'wow';
         const side = clamp((plate.x - g.x) / 90, -1, 1);
         g.open += ((b ? 1 : g.mood === 'fire' ? 1 : wow ? 0.5 : 0) - g.open) * (b ? 0.2 : 0.16);
-        g.lift += ((b ? 1 : now < g.chewT ? 0.25 : 0) - g.lift) * 0.14;
         g.chew += ((now < g.chewT ? 1 : 0) - g.chew) * 0.2;
         g.lean += ((b ? side : eating && S.bites.some((q) => q.q < 1) ? side * 0.4 : 0) - g.lean) * 0.12;
-        // knives and forks up: they can hardly wait
+        g.face += ((eating && plate.x > g.x + 20 ? 1 : -1) - g.face) * 0.14;
+        // they can hardly wait
+        if (S.phase === 'count' && g.y === SEATS.y && Math.random() < 0.06) g.hop = -3;
         g.bang += ((S.phase === 'count' ? 1 : 0) - g.bang) * 0.08;
         g.look = eating ? side : S.phase === 'reveal' ? clamp((480 - g.x) / 200, -1, 1) : -1;
         g.lookY = eating && !b ? 1.5 : 0;
@@ -1739,7 +1802,7 @@ export default function SillySupper() {
         if (q.egg) drawEgg(ctx, q.kind, x, y + 2, a, 1.02); else drawFood(ctx, q.kind, x, y, a, 1.12);
       }
       drawDuckWalking(now);
-      drawSheepPushing(now);
+      drawSheepAndCart(now);
       drawCartBack(0);
       for (const f of S.loose) if (!f.spilt) drawThing(f, f.body.position.x, f.body.position.y, f.body.angle);
       drawCartFront(0, S.scroll);
@@ -1755,7 +1818,7 @@ export default function SillySupper() {
     function drawCartFront(dx, roll) {
       for (let i = 0; i <= 8; i++) { const q = i / 8; line(ctx, [[lerp(CL - 10, CR + 10, q) + dx, CT + 2], [lerp(CL, CR, q) + dx, CB]], 'rgba(120,140,170,0.75)', 2.5); }
       line(ctx, [[CL - 6 + dx, CT + 45], [CR + 6 + dx, CT + 45]], 'rgba(120,140,170,0.75)', 2.5);
-      line(ctx, [[HANDLE[0] + dx, HANDLE[1]], [CL - 11 + dx, HANDLE[1]]], '#dc3b30', 8);
+      line(ctx, [[HANDLE[0] + dx, HANDLE[1]], [CL - 5 + dx, HANDLE[1]]], '#dc3b30', 8);
       line(ctx, [[CL - 12 + dx, CT + 2], [CL + dx, CB + 6], [CR + dx, CB + 6], [CR + 12 + dx, CT + 2]], '#dc3b30', 8);
       line(ctx, [[CL - 12 + dx, CT + 2], [CR + 12 + dx, CT + 2]], '#dc3b30', 6);
       for (const x of [CL + 24, CR - 24]) {
@@ -1764,10 +1827,10 @@ export default function SillySupper() {
         ctx.save(); ctx.translate(x + dx, FLOOR - 14); ctx.rotate(roll / 14); line(ctx, [[-8, 0], [8, 0]], '#cfd8e6', 3); line(ctx, [[0, -8], [0, 8]], '#cfd8e6', 3); ctx.restore();
       }
     }
-    function drawSheepPushing(now) {
-      const x = 292, s = 1.13;
+    function drawSheepAndCart(now) {
+      const x = 282, s = 1;
       ctx.save(); ctx.translate(x, FLOOR); ctx.scale(s, s);
-      drawSheepWalking(ctx, {
+      drawSheepPushing(ctx, {
         walk: S.scroll * 0.12, moving: S.scroll < SHOP_LEN, push: S.push, hop: S.sheepHop, now,
         hx: (HANDLE[0] - x) / s, hy: (HANDLE[1] - FLOOR) / s,
       });
@@ -1850,8 +1913,11 @@ export default function SillySupper() {
       const over = S.bake && cooking && S.dish ? ((S.dish.n - 1) / (S.dish.n + 9)) * ease(S.heat) : 0;
       if (over > 0.02) {
         const heave = 1 + Math.sin(now * 0.006) * 0.05 + S.bounce * 0.1;
+        const stuck = S.dish.r.whole ? S.dish.type === 'bakedfish' ? 'fish' : 'potato' : null;
         const out = 0.8 + 0.2 * Math.min(1, over * 2.2); // it starts from behind the frame
-        for (const [col, off, big] of [['#d99a50', 3, 1.5], ['#f0c684', 0, 1.35]]) for (const [u, v, r] of BLOBS) {
+        // or fish, if it is full of fish
+        if (stuck) BLOBS.forEach(([u, v, r], i) => drawFood(ctx, stuck, x + (u * out * w) / 2, y + (v * out * h) / 2, i * 1.3 + S.bounce * 0.3, (r / 22) * Math.min(1.2, over * 1.6) * heave));
+        else for (const [col, off, big] of [['#d99a50', 3, 1.5], ['#f0c684', 0, 1.35]]) for (const [u, v, r] of BLOBS) {
           ctx.fillStyle = col; dot(ctx, x + (u * out * w) / 2 - 2, y + (v * out * h) / 2 + off, r * over * big * heave);
         }
       }
@@ -1891,13 +1957,14 @@ export default function SillySupper() {
       ctx.save();
       ctx.beginPath(); ctx.ellipse(x, rim, r - 6, 60, 0, Math.PI, TAU); ctx.ellipse(x, rim, r - 6, 15, 0, 0, Math.PI); ctx.clip();
       ctx.fillStyle = rgb(broth()); oval(ctx, x, rim + 3, r - 7, 14);
-      if (S.phase === 'mix') {
+      const batter = S.phase === 'mix' && !S.dish.r.whole;
+      if (batter) {
         // streaks that go round with the spoon
         ctx.globalAlpha = 0.45; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
         for (let i = 0; i < 3; i++) { const a = now * 0.006 + i * 2.1; ctx.beginPath(); ctx.ellipse(x, rim + 3, 62 - i * 17, 9.5 - i * 2.6, 0, a, a + 1.7); ctx.stroke(); }
         ctx.globalAlpha = 1;
       }
-      const s = 0.75 * (1 - (S.phase === 'mix' ? cooked * 0.85 : 0));
+      const s = 0.75 * (1 - (batter ? cooked * 0.85 : 0));
       if (H < 4 && s > 0.14) S.pot.slice(-IN_POT).forEach((k2, i) => {
         const a = i * 2.4 + S.counted * 0.1 + Math.sin(now * 0.001) * 0.3 + S.stir * 1.5 + (S.phase === 'mix' ? now * 0.004 : 0);
         drawFood(ctx, k2, x + Math.cos(a) * 52, rim - 4 + Math.sin(a) * 7 + Math.sin(now * 0.005 + i) * 2, a, s);
@@ -1909,10 +1976,10 @@ export default function SillySupper() {
       for (let i = 0; i <= 10; i++) ctx.lineTo(x - heapHalf(i / 10) * 0.86, rim - H * (i / 10) * 0.96);
       for (let i = 10; i >= 0; i--) ctx.lineTo(x + heapHalf(i / 10) * 0.86, rim - H * (i / 10) * 0.96);
       ctx.lineTo(x + heapHalf(0), rim + 4); ctx.fill();
-      const from = Math.max(0, S.pot.length - HEAP_SEEN), jig = S.stir * Math.sin(now * 0.02) * 3;
+      const from = Math.max(0, S.pot.length - HEAP_SEEN), seen = S.pot.length - from, jig = S.stir * Math.sin(now * 0.02) * 3;
       const places = [];
       for (let i = from; i < S.pot.length; i++) {
-        const j = i % HEAP_SEEN, q = 1 - Math.sqrt(1 - (j + 0.5) / HEAP_SEEN);
+        const j = i % seen, q = 1 - Math.sqrt(1 - (j + 0.5) / seen);
         places.push([q, ((j * 0.618) % 1) * 2 - 1, S.pot[i], i]);
       }
       places.sort((a, b) => b[0] - a[0]);
@@ -1985,7 +2052,7 @@ export default function SillySupper() {
       ctx.restore();
       ctx.fillStyle = '#dfe5ea'; box(ctx, 544, 454, 408, 11, 4);
       for (const g of here) {
-        if (isEater(g.kind)) { ctx.save(); ctx.translate(g.x, g.y); ctx.scale(s, s); drawEaterArms(ctx, g, now); ctx.restore(); continue; }
+        if (isEater(g.kind)) continue; // hands free
         const up = g.bang * Math.abs(Math.sin(now * 0.014 + g.id)) * 16;
         line(ctx, [[g.x + 26 * s, 392 - up], [g.x + 26 * s, 366 - up]], '#8f9bb0', 4);
         for (const d of [-4, 0, 4]) line(ctx, [[g.x + 26 * s + d, 366 - up], [g.x + 26 * s + d, 357 - up]], '#8f9bb0', 2);
@@ -1995,7 +2062,8 @@ export default function SillySupper() {
         ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); drawDish(ctx, S.dish, S.seen, now, p.sideX); ctx.restore();
         for (const b of S.bites) if (b.q < 1) {
           const q = ease(b.q), { k: food, n } = b.t, at = S.dish.sides.findIndex((d) => d.k === food);
-          const x = lerp(p.x + (at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x, q), y = lerp(p.y - (at < 0 ? Math.min(tall, 300) : 20), b.g.y + 16, q) - Math.sin(q * Math.PI) * 34;
+          const mouth = LOOKS[look].side && b.g.kind !== 'mushroom' ? b.g.face * 26 : 0;
+          const x = lerp(p.x + (at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x + mouth, q), y = lerp(p.y - (at < 0 ? Math.min(tall, 300) : 20), b.g.y + 16, q) - Math.sin(q * Math.PI) * 34;
           // it is going in: smaller all the way
           if (food) for (let i = Math.min(7, n) - 1; i >= 0; i--) drawServed(ctx, food, x + Math.sin(i * 2.4) * i * 5 * (1 - q), y - Math.cos(i * 2.4) * i * 5 * (1 - q), FOODS[food].silly ? q * 6 : 0, 1.05 - q * 0.65);
           else if (S.dish.type === 'soup') drawServed(ctx, S.dish.tops[0], x, y, 0, 1.05 - q * 0.65); // a spoonful, not the bowl
@@ -2188,6 +2256,10 @@ export default function SillySupper() {
         S.lines = []; speak({ text: 'Look! We have three red tomatoes!', type: 'line', num: null }, S.t);
         return v.name;
       },
+      look() {
+        look = (look + 1) % LOOKS.length;
+        try { window.localStorage.setItem(LOOK_KEY, LOOKS[look].name); } catch (e) { /* private browsing */ }
+      },
       voiceName: () => { const v = bestVoice(); return v ? v.name : 'none'; },
       next() {
         const now = performance.now();
@@ -2252,6 +2324,11 @@ export default function SillySupper() {
             {label}
           </button>
         ))}
+        {showDebug && (
+          <button style={chip} onClick={() => { if (apiRef.current) apiRef.current.look(); setLookName(LOOKS[look].name); }}>
+            {'next look (now: ' + lookName + ')'}
+          </button>
+        )}
         {showDebug && (
           <button style={chip} onClick={() => { unlockAudio(); if (apiRef.current) setVoiceName(apiRef.current.voice()); }}>
             {'next voice (now: ' + (voiceName || 'none') + ')'}
