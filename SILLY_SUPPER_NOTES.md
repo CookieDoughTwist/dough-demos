@@ -6,6 +6,86 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round three (2026-12-27) — feedback from the family, and a great deal of food
+
+Round two's coherence greatly improved engagement. What the family
+noticed: the color of the soup, the countdown, stirring, bubbling, counting, sensible
+dinners whatever goes in, and the duck eating what falls are all liked, so **keep
+those**. The kids repeat the narration. The 4-year-old found the debug panel and
+loves adding ridiculous amounts of food. **This replaces anything below that
+disagrees with it.**
+
+- **Numbers** go into the hundreds and thousands. ("undefined" was `TENS` ending at
+  fifty.) The big number now counts up as each food lands.
+- **What is said** is in `SAY`: whole short sentences that can be said back, several
+  for each thing, each used once before any comes again (`phrase`). Avoid "Mmm" and
+  the like, which voices spell out. Repeats count: "A red tomato! Another red
+  tomato! Now we have three red tomatoes!"
+- **The voice.** They play on Windows PCs, where the default is Microsoft David, deep
+  and flat; the code never chose one. `VOICES` ranks them by name: Edge's Natural
+  voices, Google's in Chrome, then Zira. A network voice that errors, or says nothing
+  for `VOICE_LATE_MS`, is dropped along with the other network voices, and the same
+  line is said by one on the device. "next voice" in the debug panel plays each one
+  and remembers the choice on that device.
+- **The three eaters** are redrawn in `silly-supper-art.js`, with bibs, arms and
+  cutlery. They lean over and open wide for a bite, chew with one cheek and then the
+  other, bang the table during the countdown and nod off. Ears, feathers and the
+  mushroom's cap trail behind. Every movement is an eased number on the guest.
+- **The sheep** walks on its hind legs with both front legs on the handle: four limbs.
+- **The oven bakes.** Pizza, cake and the new fruit pie (flour and fruit; an egg makes
+  it a cake) have `bake`: a mixing bowl instead of the pot, a new `mix` phase, then
+  the tray goes in and rises and browns behind the glass. Tapping makes it jump and
+  speeds it up. The window is dark otherwise; the pot has a flame under it.
+- The dinner gets smaller with each bite, and the plate ends up empty.
+
+### Quantity
+
+Overloading stays a secret in the debug panel (the owner's choice). It is all caused,
+and all there in an ordinary supper, only too small to see:
+
+- **Food for sixty pizzas is sixty pizzas** (`portions`): a tower that builds up while
+  the camera backs away, shared out aloud ("The duck eats fifteen pizzas!"). The
+  shares add up. Everybody moves up to make room for it.
+- The pot heaps up, the lid sits on top of the heap, and it cooks down. The steeper
+  the heap, the more rolls off (`SLIP`); the duck gets down from the table to eat it,
+  so 60 of everything makes about 44 pizzas. Too much dough comes out round the oven
+  door.
+- A full cart is heavy: the sheep leans, sweats and slows (`HEAVY`, `DRAG`).
+- Eaters swell. The duck, or whoever ate most, burps, as big as the meal was. Beans
+  toot. Forty socks stink forty times.
+- "We can make six pizzas!" counts only what has come to rest in the cart, not what is
+  still in the air and may miss.
+
+### Measured
+
+Simulated clock, stand-in voice (1 s + 45 ms a letter); min / median / max. 152
+suppers, none stuck, no "undefined":
+
+| how it is played | runs | whole supper, s | round two, s | put in the pot |
+| --- | --- | --- | --- | --- |
+| never touched | 40 | 69 / 75 / 82 | 69 / 73 / 75 | 3 / 4 / 5 |
+| random taps, 1/s | 30 | 75 / 91 / 114 | 76 / 82 / 91 | 5 / 12 / 15 |
+| random taps, 4/s | 20 | 103 / 112 / 127 | 85 / 97 / 106 | 16 / 19 / 24 |
+| random taps, 10/s | 20 | 99 / 111 / 121 | 86 / 97 / 105 | 16 / 20 / 21 |
+| +30 food, 5 times, shop | 10 | 103 / 114 / 121 | 86 / 90 / 93 | 17 / 21 / 23 |
+| +30 food, 5 times, kitchen | 10 | 126 / 128 / 135 | 108 / 110 / 110 | 153 / 155 / 155 |
+| +30 food, 20 times, kitchen | 6 | 172 / 183 / 188 | 183 / 183 / 183 | 604 / 604 / 605 |
+| 60 pizzas, 150 cakes, 300 spaghettis, 60 rice and beans | 16 | 87 to 109 | | 124 to 605 |
+
+Mashing takes about 15 s longer, mostly the heavy cart. The voice choice was checked
+against made-up voice lists (Windows alone, Chrome, Edge, Mac, none, offline, silent).
+
+The numbers were made in Node, with the real Matter and a canvas library, because no
+browser was at hand. **Not checked:** a real browser or phone, how any voice or sound
+effect really sounds, and which voices their PCs have.
+
+### Next: decide by watching
+
+- Which voice? Is 0.92 the right speed for repeating (`u.rate`)?
+- Is the heavy cart too slow (`DRAG`)?
+- Do they find the mixing bowl as good to stir as the pot?
+- Salad, sandwich and sundae still come out of the hot pot. Do them cold, in the bowl?
+
 ## Round two (2026-12-26) — sensible unless the child is silly
 
 The owner's 4-year-old played round one and was not amused. The owner's reading:
@@ -153,7 +233,6 @@ The voice makes no sound in the Claude desktop browser pane (every line ends aft
 - Does he laugh at the sock now that the rest is sensible?
 - Is waiting for the voice too slow with a full cart? `NAMES_WAIT`, or a faster voice.
 - Is it loud enough? `LOUD`.
-- Dinner is still whole when everybody is full; it could get smaller with each bite.
 - Which reaction gets asked for again? Do more of those.
 - Is the end calm enough to walk away from?
 
