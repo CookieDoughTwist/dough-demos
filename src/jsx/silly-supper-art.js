@@ -2,7 +2,8 @@
 // mushroom), and the sheep pushing the cart. Pictures only: everything that moves
 // is a number on the guest, eased in the game's own step.
 //
-// Four looks to choose from (round four). Once one is chosen, delete the others and
+// Seven looks to choose from (round four): the first three are blends of Shop animals
+// and Little dots, which the owner leans toward. Once one is chosen, delete the others and
 // the "look" button in the debug panel.
 //
 // Origin: the middle of the face; the edge of the table is 66 below it.
@@ -234,7 +235,129 @@ const puppet = {
   },
 };
 
+// --- Blends of the two ------------------------------------------------------------------------
+// The shop's colors and shapes, with the dots' small quiet faces. They differ in
+// which way everybody is turned.
+const INK2 = '#2f2833', SHEEP = '#574d5e', WOOL2 = '#faf6ee', YOLK = '#ffd440', WING = '#f3ba28', BEAK = '#f4902f', REDCAP = '#dd4a42', STALK = '#fcf0dc';
+const blush = (c, g, x, y, col) => { c.fillStyle = col; oval(c, x, y, 5 + g.chew * 1.5, 3.4 + g.chew * 1.5); };
+// two dots and a small mouth, round x, turned a little that way (turn)
+function quiet(c, g, now, x, y, gap, { col = INK2, pink = 'rgba(240,120,110,0.42)', r = 3.2, turn = 0, mouth = true } = {}) {
+  const o = jawOf(g, now);
+  eye(c, g, now, x - gap + turn, y, r, col, 2.3); eye(c, g, now, x + gap, y, r, col, 2.3);
+  blush(c, g, x - gap - 6 + turn, y + 7.5, pink); blush(c, g, x + gap + 6 - turn, y + 7.5, pink);
+  if (!mouth) return;
+  const mx = x + turn * 0.6;
+  if (o > 0.08) { c.fillStyle = '#93404b'; oval(c, mx, y + 10 + o * 3.5, 3 + o * 4.5, 1.5 + o * 6.5); } else curve(c, mx - 4, y + 8, mx, y + 12, mx + 4, y + 8, col, 2.2);
+}
+const frontBeak = (c, g, now, x, y, w = 11) => {
+  const o = jawOf(g, now);
+  if (o > 0.06) { c.fillStyle = '#d9741f'; oval(c, x, y + 2 + o * 7, w * 0.78, 3 + o * 4.5); c.fillStyle = '#93404b'; oval(c, x, y + 1 + o * 5, w * 0.6, 1 + o * 4.4); }
+  c.fillStyle = BEAK; oval(c, x, y - o * 3, w, 5.2);
+};
+const puffs = (c, col, list) => { c.fillStyle = col; for (const [x, y, r] of list) dot(c, x, y, r); };
+const lean2 = (c, g, y, a, f) => { c.save(); c.translate(0, y); c.rotate(g.lean * a); c.translate(0, -y); f(); c.restore(); };
+const redCap = (c, g, x, y, w, h, lagBy = 0.2) => {
+  c.save(); c.translate(x, y - (g.mood === 'wow' ? 3 : 0)); c.rotate(g.lag * lagBy);
+  shape(c, REDCAP, (p) => { p.moveTo(-w, -1); p.bezierCurveTo(-w * 1.03, -h, w * 1.03, -h, w, -1); p.bezierCurveTo(w * 0.98, 9, -w * 0.98, 9, -w, -1); });
+  c.fillStyle = '#fff3de'; oval(c, -w * 0.48, -h * 0.34, 7.2, 6.4); oval(c, w * 0.1, -h * 0.57, 7.6, 6.2); oval(c, w * 0.6, -h * 0.26, 5.6, 5); c.restore();
+};
+const stalk = (c, g, f, col = STALK) => shape(c, col, (p) => { p.moveTo(-25, 6); p.bezierCurveTo(-27, 30, -37 * f, 42, -36 * f, 65); p.bezierCurveTo(-34 * f, 96, 34 * f, 96, 36 * f, 65); p.bezierCurveTo(37 * f, 42, 27, 30, 25, 6); });
+
+// Bodies from the side, as in the shop; faces turned to you.
+const turned = {
+  sheep(c, g, now) {
+    const f = fatOf(g), k = 0.65 + 0.35 * f;
+    puffs(c, WOOL2, [[-30, 58, 19], [-19, 42, 20], [6, 42, 20], [20, 58, 19], [-6, 62, 28], [-28, 76, 18], [22, 76, 18]].map(([x, y, r]) => [x * f - 4, y, r * k]));
+    c.fillStyle = '#efe8dc'; dot(c, -48 * f, 54, 8);
+    lean2(c, g, 36, 0.22, () => {
+      for (const d of [-1, 1]) { c.fillStyle = g.tint || SHEEP; oval(c, 8 + d * 24, 3 + Math.abs(g.lag) * 3, 10.5, 5.6, d * (0.35 + g.lag * 0.5 + (g.mood === 'sleepy' ? 0.4 : 0))); }
+      c.fillStyle = g.tint || SHEEP; oval(c, 8, 9, 21, 21.5);
+      puffs(c, WOOL2, [[-6, -10, 10], [7, -14, 11.5], [20, -10, 9.5]]);
+      quiet(c, g, now, 10, 6, 8.5, { col: '#fffaf0', pink: 'rgba(240,140,150,0.5)', turn: 1.5, r: 3.1 });
+    });
+  },
+  duck(c, g, now) {
+    const f = fatOf(g);
+    c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * 0.35); c.translate(0, -84);
+    shape(c, YOLK, (p) => { p.moveTo(-47, 34); p.bezierCurveTo(-46, 74, -30, 92, 0, 92); p.bezierCurveTo(32, 92, 37, 56, 27, 16); p.lineTo(-10, 24); p.bezierCurveTo(-12, 46, -30, 50, -47, 34); });
+    c.fillStyle = WING; oval(c, -10, 60 - g.open * 3, 17, 10.5, 0.15 - g.open * 0.3 - Math.abs(g.lag) * 0.2); c.restore();
+    lean2(c, g, 36, 0.22, () => {
+      curve(c, 6, -19, 7 + g.lag * 6, -27, 13 + g.lag * 8, -28, YOLK, 5);
+      c.fillStyle = g.tint || YOLK; oval(c, 7, 6, 25.5, 24.5);
+      quiet(c, g, now, 10, 0, 11, { mouth: false, turn: 1.5, r: 3.3 }); frontBeak(c, g, now, 12, 9);
+    });
+  },
+  mushroom(c, g, now) {
+    stalk(c, g, fatOf(g));
+    lean2(c, g, 50, 0.13, () => { if (g.tint) { c.fillStyle = g.tint; oval(c, 2, 27, 24, 18); } quiet(c, g, now, 4, 24, 9.5, { turn: 1.5 }); redCap(c, g, 0, 9, 44, 52); });
+  },
+};
+
+// Everybody from the front, with a head and a body.
+const facing = {
+  sheep(c, g, now) {
+    const f = fatOf(g), k = 0.65 + 0.35 * f;
+    puffs(c, WOOL2, [[-22, 54, 17], [22, 54, 17], [-28, 72, 18], [28, 72, 18], [0, 66, 30], [0, 46, 20]].map(([x, y, r]) => [x * f, y, r * k]));
+    lean2(c, g, 40, 0.2, () => {
+      for (const d of [-1, 1]) { c.fillStyle = g.tint || SHEEP; oval(c, d * 31, 6 + Math.abs(g.lag) * 3, 11, 6, d * (0.4 + g.lag * 0.45 + (g.mood === 'sleepy' ? 0.4 : 0))); }
+      c.fillStyle = WOOL2; for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU - Math.PI / 2; dot(c, Math.cos(a) * 20, 5 + Math.sin(a) * 19, 10.5); } oval(c, 0, 5, 23, 22);
+      c.fillStyle = g.tint || SHEEP; oval(c, 0, 10, 19.5, 17.5);
+      quiet(c, g, now, 0, 7, 8, { col: '#fffaf0', pink: 'rgba(240,140,150,0.5)', r: 3 });
+    });
+  },
+  duck(c, g, now) {
+    const f = fatOf(g);
+    c.fillStyle = YOLK; oval(c, 0, 66, 35 * f, 33);
+    c.fillStyle = WING; for (const d of [-1, 1]) oval(c, d * 32 * f, 60 - g.open * 5, 8, 16, d * (-0.3 - g.open * 0.6 - Math.abs(g.lag) * 0.3));
+    lean2(c, g, 40, 0.2, () => {
+      curve(c, 0, -19, 1 + g.lag * 6, -27, 7 + g.lag * 8, -28, YOLK, 5);
+      c.fillStyle = g.tint || YOLK; oval(c, 0, 7, 27, 25);
+      quiet(c, g, now, 0, 1, 12, { mouth: false, r: 3.3 }); frontBeak(c, g, now, 0, 10, 11.5);
+    });
+  },
+  mushroom(c, g, now) {
+    stalk(c, g, fatOf(g) * 1.02);
+    lean2(c, g, 50, 0.13, () => { if (g.tint) { c.fillStyle = g.tint; oval(c, 0, 28, 25, 18); } quiet(c, g, now, 0, 28, 11); redCap(c, g, 0, 14, 50, 42); });
+  },
+};
+
+// Everybody from the side, but rounder, with one dot for an eye and no jaws.
+const sideways = {
+  sheep(c, g, now) {
+    const f = fatOf(g), k = 0.65 + 0.35 * f, o = jawOf(g, now);
+    puffs(c, WOOL2, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5, y, r * k]));
+    c.fillStyle = '#efe8dc'; dot(c, -50 * f, 52, 8);
+    lean2(c, g, 36, 0.25, () => {
+      c.fillStyle = g.tint || SHEEP; oval(c, 13, 7, 20, 18.5, 0.3); oval(c, 22, 13, 13, 10.5, 0.15);
+      puffs(c, WOOL2, [[-4, -9, 12], [9, -14, 11]]);
+      c.fillStyle = g.tint || '#4b4252'; oval(c, -4, 6 + Math.abs(g.lag) * 2, 6, 11, 0.55 + g.lag * 0.5 + (g.mood === 'sleepy' ? 0.2 : 0));
+      eye(c, g, now, 19, 3, 3.3, '#fffaf0', 2.4); blush(c, g, 13, 13, 'rgba(240,140,150,0.5)');
+      if (o > 0.08) { c.fillStyle = '#a34a57'; oval(c, 24.5, 16 + o * 2, 3 + o * 3.6, 1.4 + o * 5, 0.1); } else curve(c, 20, 16, 24.5, 20, 29, 15.5, '#fffaf0', 2.1);
+    });
+  },
+  duck(c, g, now) {
+    const f = fatOf(g), o = jawOf(g, now);
+    c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * 0.35); c.translate(0, -84);
+    shape(c, YOLK, (p) => { p.moveTo(-48, 36); p.bezierCurveTo(-46, 76, -30, 92, 0, 92); p.bezierCurveTo(33, 92, 38, 56, 27, 14); p.lineTo(-10, 22); p.bezierCurveTo(-12, 46, -30, 52, -48, 36); });
+    c.fillStyle = WING; oval(c, -9, 60 - g.open * 3, 18, 11, 0.15 - g.open * 0.3 - Math.abs(g.lag) * 0.2); c.restore();
+    lean2(c, g, 36, 0.25, () => {
+      curve(c, 4, -19, 4 + g.lag * 6, -27, 10 + g.lag * 8, -29, YOLK, 5);
+      c.fillStyle = '#d9741f'; oval(c, 35, 9 + o * 6, 9, 4, 0.1 + o * 0.45);
+      c.fillStyle = BEAK; oval(c, 37, 5 - o * 3, 12, 5.4, -o * 0.3);
+      c.fillStyle = g.tint || YOLK; oval(c, 7, 5, 25, 24.5);
+      eye(c, g, now, 18, -1, 3.4, INK2, 2.4); blush(c, g, 12, 9, 'rgba(240,120,90,0.42)');
+    });
+  },
+  mushroom(c, g, now) {
+    stalk(c, g, fatOf(g));
+    lean2(c, g, 50, 0.13, () => { if (g.tint) { c.fillStyle = g.tint; oval(c, 2, 27, 24, 18); } quiet(c, g, now, 11, 25, 6.5, { turn: 1 }); c.save(); c.translate(0, 9); c.rotate(-0.13); c.fillStyle = '#efcfa6'; oval(c, 0, 2, 38, 8); redCap(c, g, 0, -2, 43, 58); c.restore(); });
+  },
+};
+
 export const LOOKS = [
+  { name: 'Turned heads', draw: turned, side: true },
+  { name: 'Face to face', draw: facing },
+  { name: 'Soft sides', draw: sideways, side: true },
   { name: 'Shop animals', draw: shop, side: true },
   { name: 'Little dots', draw: dots },
   { name: 'Crayon', draw: crayon },

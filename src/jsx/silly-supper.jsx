@@ -323,10 +323,10 @@ function bestVoice() {
   return all.find((v) => v.name === chosen && !badVoices.has(v.name)) || all.find((v) => !badVoices.has(v.name)) || null;
 }
 // how the three eaters are drawn, while a look is being chosen
-const LOOK_KEY = 'silly-supper-look';
-let look = 1;
+const LOOK_KEY = 'silly-supper-look-2';
+let look = 0;
 try { look = LOOKS.findIndex((q) => q.name === window.localStorage.getItem(LOOK_KEY)); } catch (e) { /* private browsing */ }
-if (look < 0) look = 1;
+if (look < 0) look = 0;
 const VOICE_KEY = 'silly-supper-voice';
 try { chosen = window.localStorage.getItem(VOICE_KEY); } catch (e) { /* private browsing */ }
 const VOICE_LATE_MS = 2500;      // a voice from the network that has said nothing by now will not
@@ -2062,7 +2062,7 @@ export default function SillySupper() {
         ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); drawDish(ctx, S.dish, S.seen, now, p.sideX); ctx.restore();
         for (const b of S.bites) if (b.q < 1) {
           const q = ease(b.q), { k: food, n } = b.t, at = S.dish.sides.findIndex((d) => d.k === food);
-          const mouth = LOOKS[look].side && b.g.kind !== 'mushroom' ? b.g.face * 26 : 0;
+          const mouth = LOOKS[look].side && b.g.kind !== 'mushroom' ? b.g.face * (LOOKS[look].name === 'Turned heads' ? 10 : 24) : 0;
           const x = lerp(p.x + (at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x + mouth, q), y = lerp(p.y - (at < 0 ? Math.min(tall, 300) : 20), b.g.y + 16, q) - Math.sin(q * Math.PI) * 34;
           // it is going in: smaller all the way
           if (food) for (let i = Math.min(7, n) - 1; i >= 0; i--) drawServed(ctx, food, x + Math.sin(i * 2.4) * i * 5 * (1 - q), y - Math.cos(i * 2.4) * i * 5 * (1 - q), FOODS[food].silly ? q * 6 : 0, 1.05 - q * 0.65);

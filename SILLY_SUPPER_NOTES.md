@@ -11,9 +11,13 @@ and be mildly educational.
 The owner finds round three's eaters in the uncanny valley. (A guess at why: shaded
 faces with real eyes and mouths, on animals with human arms and cutlery.) So:
 
-- **Four looks**, all without arms: Shop animals (flat, from the side, like the duck
+- **Looks to choose from**, all without arms. First four: Shop animals (flat, from the side, like the duck
   behind the cart), Little dots, Crayon (lines that wiggle), Googly puppets (the whole
-  head opens). "next look" in the debug panel steps through them and remembers. **When
+  head opens). "next look" in the debug panel steps through them and remembers. The
+  owner is between Little dots and Shop animals and likes neither on its own, so there
+  are three blends: the shop's colors and shapes and a dark-faced sheep, with dot eyes
+  and small mouths. Turned heads (body from the side, face to you), Face to face (all
+  from the front), Soft sides (all from the side). **When
   one is chosen, delete the others** and that button from `silly-supper-art.js` and the
   debug panel, and make the sheep with the cart match it.
 - **The sheep is on four legs again**: three walk, the fourth pushes.
