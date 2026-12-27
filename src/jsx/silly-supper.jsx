@@ -2182,7 +2182,7 @@ export default function SillySupper() {
       voice() {
         const all = voices(), now = bestVoice();
         if (!all.length) return 'none';
-        const v = all[(all.indexOf(now) + 1) % all.length];
+        const v = all[(all.findIndex((q) => now && q.name === now.name) + 1) % all.length];
         chosen = v.name; badVoices.delete(v.name);
         try { window.localStorage.setItem(VOICE_KEY, chosen); } catch (e) { /* private browsing */ }
         S.lines = []; speak({ text: 'Look! We have three red tomatoes!', type: 'line', num: null }, S.t);
