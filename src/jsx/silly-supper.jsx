@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
-import { LOOKS, drawEater, drawSheepPushing, isEater } from './silly-supper-art.js';
+import { drawDuckOnFoot, drawEater, drawSheepPushing, isEater } from './silly-supper-art.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 
@@ -322,11 +322,6 @@ function bestVoice() {
   const all = voices();
   return all.find((v) => v.name === chosen && !badVoices.has(v.name)) || all.find((v) => !badVoices.has(v.name)) || null;
 }
-// how the three eaters are drawn, while a look is being chosen
-const LOOK_KEY = 'silly-supper-look-2';
-let look = 0;
-try { look = LOOKS.findIndex((q) => q.name === window.localStorage.getItem(LOOK_KEY)); } catch (e) { /* private browsing */ }
-if (look < 0) look = 0;
 const VOICE_KEY = 'silly-supper-voice';
 try { chosen = window.localStorage.getItem(VOICE_KEY); } catch (e) { /* private browsing */ }
 const VOICE_LATE_MS = 2500;      // a voice from the network that has said nothing by now will not
@@ -649,7 +644,7 @@ function drawEgg(c, kind, x, y, a = 0, s = 1, cracks = 0) {
 // A guest, seen from the front, from the chest up. Origin: middle of the face.
 function drawGuest(c, g, now) {
   const { kind } = g;
-  if (isEater(kind)) { drawEater(c, g, now, LOOKS[look]); return; }
+  if (isEater(kind)) { drawEater(c, g, now); return; }
   const col = ANIMAL[kind].c;
   const face = g.tint ? g.tint : col;
   c.fillStyle = face; c.strokeStyle = 'rgba(42,36,48,0.35)'; c.lineWidth = 1.8;
@@ -1041,7 +1036,6 @@ export default function SillySupper() {
   const readoutRef = useRef(null);
   const [showDebug, setShowDebug] = useState(false);
   const [voiceName, setVoiceName] = useState('');
-  const [lookName, setLookName] = useState(LOOKS[look].name);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -1838,24 +1832,10 @@ export default function SillySupper() {
     }
     // Swells with everything it has eaten.
     function drawDuckWalking(now, x = DUCK_X - S.duckLook * 22, y = FLOOR, walk = S.scroll * 0.16, dir = 1) {
-      const s = 1.15 + S.duckLook * 0.5, r = 26;
-      const bite = clamp(1 - (now - S.duckBite) / 380, 0, 1);
+      const big = 1 + S.duckLook * 0.45;
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.sin(walk) * 0.06); ctx.scale(s * dir, s);
-      for (const q of [0, Math.PI]) { const a = Math.sin(walk + q) * 7; line(ctx, [[-2, -14], [-2 + a, -2], [7 + a, -1]], '#ef8a2b', 4.5); }
-      const fat = 1 + S.duckLook * 0.35;
-      ctx.translate(0, -r * 0.75 * fat - 6);
-      ctx.fillStyle = '#ffd23e';
-      ctx.save(); ctx.scale(fat, fat);
-      ctx.beginPath(); ctx.moveTo(-r * 1.25, -r * 0.45); ctx.quadraticCurveTo(-r * 0.9, r * 0.85, r * 0.1, r * 0.75);
-      ctx.quadraticCurveTo(r * 1.05, r * 0.6, r * 0.85, -r * 0.15); ctx.quadraticCurveTo(0, -r * 0.35, -r * 1.25, -r * 0.45); ctx.fill();
-      ctx.fillStyle = '#f2b51e'; oval(ctx, -r * 0.3, r * 0.05, r * 0.5, r * 0.27, 0.15);
-      ctx.restore();
-      ctx.translate(r * 0.52 * fat, -r * 0.62 * fat); ctx.rotate(bite * 0.7);
-      ctx.fillStyle = '#ffd23e'; dot(ctx, 0, -4, r * 0.6);
-      ctx.fillStyle = '#f08a24'; oval(ctx, r * 0.66, -2 - bite * 4, r * 0.38, r * 0.15, 0.1 - bite * 0.4); oval(ctx, r * 0.62, 2 + bite * 5, r * 0.32, r * 0.13, 0.1 + bite * 0.5);
-      ctx.fillStyle = '#2a2430'; dot(ctx, r * 0.2, -8, 3.2); ctx.fillStyle = '#ffffff'; dot(ctx, r * 0.2 + 1, -9, 1.2);
+      ctx.translate(x + dir * 6, y); ctx.rotate(Math.sin(walk) * 0.05); ctx.scale(big * dir, big);
+      drawDuckOnFoot(ctx, { walk, bite: clamp(1 - (now - S.duckBite) / 380, 0, 1), fat: 1 + S.duckLook * 0.35, now });
       ctx.restore();
     }
 
@@ -2062,7 +2042,7 @@ export default function SillySupper() {
         ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s, p.s); drawDish(ctx, S.dish, S.seen, now, p.sideX); ctx.restore();
         for (const b of S.bites) if (b.q < 1) {
           const q = ease(b.q), { k: food, n } = b.t, at = S.dish.sides.findIndex((d) => d.k === food);
-          const mouth = LOOKS[look].side && b.g.kind !== 'mushroom' ? b.g.face * (LOOKS[look].name === 'Turned heads' ? 10 : 24) : 0;
+          const mouth = b.g.kind === 'mushroom' ? b.g.face * 10 : b.g.face * 26;
           const x = lerp(p.x + (at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x + mouth, q), y = lerp(p.y - (at < 0 ? Math.min(tall, 300) : 20), b.g.y + 16, q) - Math.sin(q * Math.PI) * 34;
           // it is going in: smaller all the way
           if (food) for (let i = Math.min(7, n) - 1; i >= 0; i--) drawServed(ctx, food, x + Math.sin(i * 2.4) * i * 5 * (1 - q), y - Math.cos(i * 2.4) * i * 5 * (1 - q), FOODS[food].silly ? q * 6 : 0, 1.05 - q * 0.65);
@@ -2256,10 +2236,6 @@ export default function SillySupper() {
         S.lines = []; speak({ text: 'Look! We have three red tomatoes!', type: 'line', num: null }, S.t);
         return v.name;
       },
-      look() {
-        look = (look + 1) % LOOKS.length;
-        try { window.localStorage.setItem(LOOK_KEY, LOOKS[look].name); } catch (e) { /* private browsing */ }
-      },
       voiceName: () => { const v = bestVoice(); return v ? v.name : 'none'; },
       next() {
         const now = performance.now();
@@ -2324,11 +2300,6 @@ export default function SillySupper() {
             {label}
           </button>
         ))}
-        {showDebug && (
-          <button style={chip} onClick={() => { if (apiRef.current) apiRef.current.look(); setLookName(LOOKS[look].name); }}>
-            {'next look (now: ' + lookName + ')'}
-          </button>
-        )}
         {showDebug && (
           <button style={chip} onClick={() => { unlockAudio(); if (apiRef.current) setVoiceName(apiRef.current.voice()); }}>
             {'next voice (now: ' + (voiceName || 'none') + ')'}

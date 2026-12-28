@@ -6,26 +6,30 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
-## Round four (2026-12-27) — in progress: choosing a look
+## Round four (2026-12-28) — a new look for everybody, more from the oven
 
-The owner finds round three's eaters in the uncanny valley. (A guess at why: shaded
-faces with real eyes and mouths, on animals with human arms and cutlery.) So:
+**This replaces anything below that disagrees with it.**
 
-- **Looks to choose from**, all without arms. First four: Shop animals (flat, from the side, like the duck
-  behind the cart), Little dots, Crayon (lines that wiggle), Googly puppets (the whole
-  head opens). "next look" in the debug panel steps through them and remembers. The
-  owner is between Little dots and Shop animals and likes neither on its own, so there
-  are three blends: the shop's colors and shapes and a dark-faced sheep, with dot eyes
-  and small mouths. Turned heads (body from the side, face to you), Face to face (all
-  from the front), Soft sides (all from the side). **When
-  one is chosen, delete the others** and that button from `silly-supper-art.js` and the
-  debug panel, and make the sheep with the cart match it.
+- **The look is "Soft sides", chosen by the owner** out of seven. Round three's eaters
+  were in the uncanny valley. (A guess at why: shaded faces with real eyes and mouths,
+  on animals with human arms and cutlery.) So: flat soft shapes from the side, a dot
+  for an eye, a small mouth, no arms, no bibs, no cutlery. The mushroom's face is on
+  its stalk. The six other looks are only in the history of `silly-supper-round-three`
+  (05b3287).
+- **The shop's sheep and duck are the ones at the table**: the same head is drawn in
+  both places (`sheepHead`, `duckHead`). Change one and both change.
 - **The sheep is on four legs again**: three walk, the fourth pushes.
 - **More from the oven**: oatmeal cookies (oats, flour, egg), baked fish (fish, lemon)
   and baked potato (potato, cheese), with two new foods, oats and potato. `whole` food
   goes into the oven as it is instead of becoming batter. 14 of the 17 recipes
   (`DINNERS`) are on the shelves each trip, so there is still room for extras.
 - The four newest recipes stand last in `RECIPES`, so a draw goes to an older dinner.
+
+Measured like round three, 152 suppers, none stuck: never touched 72 / 75 / 82 s, a tap
+a second 78 / 87 / 121, ten a second 102 / 113 / 124, +30 food twenty times 178 / 187 /
+193. Of 40,000 random carts, 5% make something else than before, nearly all of them
+carts that made no recipe and now make pie or baked fish. The built page was run in jsdom.
+**Not checked:** a real browser or phone, and what the voices and sounds are like.
 
 ## Round three (2026-12-27) — feedback from the family, and a great deal of food
 

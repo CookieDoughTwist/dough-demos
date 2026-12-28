@@ -89,8 +89,9 @@ for a demo before touching it, and update it at the end of a round.
 - `silly-supper`: round two (2026-12-26) is sensible by default (real recipes) and silly
   only when the child puts something silly in; that greatly improved engagement. Round
   three (2026-12-27) answers the family's feedback: better voice and wording, an oven,
-  redrawn eaters, and quantity taken seriously. Its dev hook is `window.__supper`. The
-  eaters are drawn in `silly-supper-art.js`. The owner dislikes surprise-egg style hooks:
+  and quantity taken seriously. Round four (2026-12-28): the animals in the look the
+  owner chose ("Soft sides", in `silly-supper-art.js`). Its dev hook is
+  `window.__supper`. The owner dislikes surprise-egg style hooks:
   surprises come from the child's own choices, never from luck.
 - `cruise-ship`: round one built 2026-12-26, and a hit the same day. Its dev hook is
   `window.__cruise` (also has `draw`). Drawings and map data sit beside it as `.js` files.
