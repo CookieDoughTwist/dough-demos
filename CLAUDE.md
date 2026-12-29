@@ -18,6 +18,9 @@ commit, then give the owner the command.
   `src/App.jsx` picks it up with `import.meta.glob`; the filename becomes the nav
   label and the route (`/#/<name>`). Routing is HashRouter and the Vite base path is
   `/dough-demos/` — both required by GitHub Pages, which has no server-side routing.
+- The landing page has two groups, Games and Simulations. A children's game also needs a
+  line in `GAMES` in `src/App.jsx` (its picture, and its place in the order); anything not
+  listed there is shown as a simulation.
 - Each demo is self-contained: inline styles only (no CSS files, no CSS-in-JS), its own
   dark page background, and its own Google Fonts link (IBM Plex Sans / Mono). No shared
   component library.
@@ -80,6 +83,7 @@ for a demo before touching it, and update it at the end of a round.
 
 ## Demo notes
 
+- Ideas for the next children's game, with a STEM direction: `NEXT_GAMES.md`.
 - `too-many-sheep`: reached its first major version on 2026-12-19, and is a
   proven success with small children.
 - `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
@@ -92,12 +96,13 @@ for a demo before touching it, and update it at the end of a round.
   and quantity taken seriously. Round four (2026-12-28): the animals in the look the
   owner chose ("Soft sides", in `silly-supper-art.js`). Round five (2026-12-28): the
   4-year-old mostly plays with the debug panel, adding silly numbers of things; for now
-  that is the intended way to play, so those buttons matter. Its dev hook is
+  that is the intended way to play, so those buttons matter. By 2026-12-29 it was the
+  child's favorite of all, for dropping tons of food and seeing what happens. Its dev hook is
   `window.__supper`. The owner dislikes surprise-egg style hooks:
   surprises come from the child's own choices, never from luck.
 - `cruise-ship`: round one built 2026-12-26, and a hit the same day. Its dev hook is
   `window.__cruise` (also has `draw`). Drawings and map data sit beside it as `.js` files.
-- `scraped-knee`: round one built 2026-12-26, not yet played by a child. The immune system,
+- `scraped-knee`: round one built 2026-12-26; the child enjoys staring at it. The immune system,
   true in outline (see its notes for what is simplified). Its dev hook is `window.__knee`
   (also has `draw`); set `S.paused = true` to step it by hand.
 - `yard-sale-model`: the bet is a fraction of the poorer player's wealth. Checked

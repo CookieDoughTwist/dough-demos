@@ -6,7 +6,7 @@ cells can be seen fighting an infection, "not absolutely wrong", at about the
 fidelity of Kurzgesagt. The owner also asked for clotting and for the layers of the
 skin healing.
 
-## Round one (2026-12-26) — built, not yet played by a child
+## Round one (2026-12-26) — played; he enjoys staring at it (2026-12-29)
 
 `src/jsx/scraped-knee.jsx`, with the drawings in `scraped-knee-art.js`.
 
