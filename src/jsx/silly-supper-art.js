@@ -123,13 +123,14 @@ const awake = { mood: 'calm', tint: null, open: 0, chew: 0, lag: 0, blink: 700, 
 
 // The duck on its feet. Origin: on the floor, under its middle; about 80 tall.
 //   walk  phase of the step    bite  0..1    fat  1..
-export function drawDuckOnFoot(c, { walk, bite, fat, now }) {
+//   mood, tint, open: as for a guest at the table
+export function drawDuckOnFoot(c, { walk, bite, fat, now, mood = 'calm', tint = null, open = bite }) {
   c.save(); c.scale(0.66, 0.66);
   for (const q of [0, Math.PI]) { const a = Math.sin(walk + q) * 11; line(c, [[-4, -20], [-4 + a, -4], [11 + a, -2]], BEAK, 7); }
   c.translate(0, -100);
   duckBody(c, fat, bite * 0.6, bite * 11);
   c.translate(0, -neckUp(fat)); c.save(); c.translate(0, 34); c.rotate(bite * 0.55 + Math.sin(walk * 2) * 0.03); c.translate(0, -34);
-  duckHead(c, { ...awake, open: bite, lag: Math.sin(walk) * 0.25 }, now);
+  duckHead(c, { ...awake, mood, tint, open, lag: Math.sin(walk) * 0.25 }, now);
   c.restore(); c.restore();
 }
 

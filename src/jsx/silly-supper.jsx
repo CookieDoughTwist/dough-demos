@@ -67,15 +67,20 @@ const HATCH_MS = 2600;           // each animal gets its moment
 const COUNT_MS = 950;
 const REVEAL_MS = 4200;
 const BITE_MS = 2500;
+const CHEW_MS = 430;              // and within a turn, from one bite to the next
+const GOBBLE_UP = 260;            // when they finish it all together
 const REST_MS = 7000;            // a quiet end: a good place to stop
 const FADE_MS = 450;
-const DUCK_FULL = 0.045;         // how much one food swells the duck
-const DUCK_HOLDS = 2.4;          // it can swell no further than this without a burp
+const DUCK_FULL = 0.12;          // how much one food swells the duck while it is empty
+const DUCK_HOLDS = 3.4;          // it stretches less the fuller it is, and never past this
 const BURP_MS = 1400;            // it gets its breath back this long after the last bite
+const GAG_MS = 6500;             // at least this from one burp, sneeze or hiccup to the next
 const HEAVY = [6, 22];           // things in the cart: from here it is felt, to here it is hard
 const DRAG = 0.4;                // the part of its speed that a full cart costs the sheep
 
 // Food that comes down from the ceiling (the debug panel), however much of it.
+const ROOM = 130;                // the more there is already, the less of what a button adds still fits
+const POT_HOLDS = 140;           // with this much on its way into the pot, any more is for the eaters
 const POUR_MS = 24;              // from one to the next
 const POUR_Y = -50;              // where it comes from, just out of sight
 const CROWD = 170;               // real bodies at once. The rest waits above the ceiling
@@ -92,7 +97,10 @@ const NAMES_WAIT = 2;            // names waiting to be read out while shopping.
 // voice it is on the screen for the shorter one.
 const lineMin = (text) => 500 + 45 * text.length;
 const lineMax = (text) => 2500 + 130 * text.length;
-const LOUD = 2.2;                // all the sound effects, before the limiter
+// The voice cannot be made any louder than it is, so the sound effects have to be softer.
+const LOUD = 2;                  // all the sound effects, before the limiter
+const HUSH = 0.3;                // what is left of them while somebody is talking
+const BUDGET = 0.22;             // sounds at the same time share about this much
 
 // The kitchen
 const POT = { x: 310, rim: 288, bottom: 388, r: 88 };
@@ -156,7 +164,15 @@ const FOODS = {
   soap: { say: 'slippery soap', c: [150, 214, 230], box: [42, 26], silly: true, some: true, one: 'bar of slippery soap', many: 'bars of slippery soap', does: 'bubbles', cry: ['Blub, blub! Bubbles!', 'Look at all the bubbles!'] },
   toyduck: { say: 'rubber duck', c: [250, 210, 60], silly: true, does: 'squeak', cry: ['Squeak, squeak!', 'Squeak! That’s not food!'] },
   chili: { say: 'super hot pepper', c: [214, 40, 30], box: [46, 18], silly: true, does: 'fire', cry: ['Hot, hot, hot!', 'Wow! That’s spicy!'] },
+  umbrella: { say: 'big umbrella', c: [96, 130, 220], silly: true, does: 'float', cry: ['Up, up, up! Whee!', 'Look! Up in the air!'] },
+  trumpet: { say: 'shiny trumpet', c: [246, 196, 60], box: [48, 22], silly: true, does: 'music', cry: ['Toot, toot, toot! Let’s dance!', 'Music! Everybody dance!'] },
+  star: { say: 'twinkly star', c: [255, 226, 110], silly: true, does: 'glow', cry: ['Ooh! It glows!', 'Twinkle, twinkle! So bright!'] },
 };
+// What a tummy full of it does, besides the silly things, and the turns that ordinary food takes.
+const OUT = { beans: 'jet', icecream: 'shiver', popcorn: 'pops' };
+const TURNS = ['burp', 'hiccups', 'sneeze', 'rumble'];
+const MOOD = { fire: 'fire', stink: 'stink', bubbles: 'wow', squeak: 'wow', float: 'wow', music: 'yum', glow: 'wow' };
+const TINT = { fire: '#e8442e', stink: '#a8bf62' };
 const SILLY_KINDS = Object.keys(FOODS).filter((k) => FOODS[k].silly);
 const FRUIT = ['banana', 'apple', 'strawberry', 'blueberry', 'orange', 'grapes'];
 const SIDES = [...FRUIT, 'watermelon', 'milk', 'popcorn'];   // nice next to anything
@@ -335,6 +351,12 @@ const SAY = {
   heavy: ['This cart is heavy!', 'Push, sheep, push!', 'So much food! Push hard!'],
   dropped: ['The duck ate {a}!', 'Oops! {A} for the duck!', 'Gulp! The duck ate {a}!'],
   burp: ['Burp! Excuse me!', 'Burp! That’s better!', 'Oh my! What a big burp!'],
+  hiccups: ['Hic! The {g} has the hiccups!', 'Hiccup! Hiccup! Excuse me!', 'Hic, hic, hic! Silly hiccups!'],
+  sneeze: ['Ah, ah, achoo! Bless you, {g}!', 'Achoo! What a big sneeze!', 'Achoo! Bless you!'],
+  rumble: ['Rumble, rumble! Wiggle, wiggle!', 'Wibble, wobble! What a big tummy!', 'Rumble, rumble! Noisy tummy!'],
+  jet: ['Toot! Up goes the duck!', 'Toot, toot! There it goes!'],
+  shiver: ['Brrr! So cold!', 'Brrr! Too much ice cream!'],
+  pops: ['Pop, pop, pop! Popcorn tummy!', 'Pop! Pop! Pop!'],
   toPot: ['Time to cook! Everything goes in the pot!', 'We’re home! Let’s start cooking!', 'Let’s make dinner! Into the pot!'],
   toBowl: ['Time to bake! Everything goes in the bowl!', 'We’re home! Let’s start baking!', 'Let’s bake! Into the bowl!'],
   into: ['{N}!', 'In {go} {n}!', '{N}!', 'Plop! {N}!'],
@@ -354,6 +376,7 @@ const SAY = {
   biteOf: ['The {g} takes a big bite of {m}!', 'The {g} loves the {m}!'],
   many: ['The {g} eats {a}!', 'The {g} gobbles up {a}!', 'Look! The {g} eats {a}!'],
   biteOdd: ['Oh no! The {g} eats {a}!', 'Uh-oh! The {g} eats {a}!', 'The {g} eats {a}!'],
+  allGone: ['Munch, munch, munch! All gone!', 'Gobble, gobble! They eat it all up!', 'Yum, yum, yum! Every last bite!'],
   toot: ['Toot! Excuse me!', 'Toot, toot! Too many beans!'],
   night: ['Yum, yum! Everybody is full. Good night!', 'All done! That was a good dinner. Good night!', 'Everybody is sleepy now. Good night!'],
   nightMany: ['We ate it all! Good night!', 'So full! Time for bed. Good night!', 'What a big dinner! Good night!'],
@@ -420,6 +443,8 @@ function dishOf(all, now = null, had = []) {
     return Object.entries(m).map(([k, n]) => ({ k, n }));
   };
   const say = (a) => listed(a.map((q) => some(q.k, q.n)));
+  // three kinds of silly things or more are too much to say in one breath
+  const sayOdds = () => (odds.length > 2 ? toWords(odds.reduce((m, q) => m + q.n, 0)) + ' silly things' : say(odds));
   let heap = [], sides, name;
   if (best) {
     const d = served(best), used = new Set(best.used), ids = [best.r.id];
@@ -433,14 +458,14 @@ function dishOf(all, now = null, had = []) {
     // (a little more cheese than there are pizzas is just more cheese on the pizza)
     d.sides = baked(have.filter((k) => !used.has(k)), left).slice(0, [4, 2, 0][d.more.length]);
     d.odds = odds;
-    if (odds.length) d.name += ' with ' + say(odds);
+    if (odds.length) d.name += ' with ' + sayOdds();
     return d;
   } else {
     const plate = have.length || odds.length ? baked(have) : [{ k: 'bread', n: 1 }];
     heap = plate.slice(0, 3); sides = plate.slice(3);
     name = heap.length ? say(heap) : '';
   }
-  if (odds.length) name = (name ? name + ' with ' : '') + say(odds);
+  if (odds.length) name = (name ? name + ' with ' : '') + sayOdds();
   return {
     id: null, type: 'plate', bake: false, r: null, plain: null, name, bite: null, n: 1, odds, heap,
     tops: [], sides: sides.slice(0, 4), more: [], sauce: [246, 170, 196],
@@ -450,7 +475,8 @@ function dishOf(all, now = null, had = []) {
 // --- sound: all synthesised, unlocked by the first touch --------------------
 let actx = null;
 let noiseBuf = null;
-let out = null;
+let out = null, room = null;
+let playing = [];                // [from, to, how loud], of what is sounding or about to
 
 function unlockAudio() {
   if (!actx) {
@@ -459,8 +485,10 @@ function unlockAudio() {
     actx = new AC();
     const lim = actx.createDynamicsCompressor();
     lim.threshold.value = -8; lim.ratio.value = 12; lim.attack.value = 0.002;
-    lim.connect(actx.destination);
-    out = actx.createGain(); out.gain.value = LOUD; out.connect(lim);
+    // (it makes everything louder by itself, by about this much)
+    const back = actx.createGain(); back.gain.value = 0.7; lim.connect(back); back.connect(actx.destination);
+    room = actx.createGain(); room.connect(lim);
+    out = actx.createGain(); out.gain.value = LOUD; out.connect(room);
     const n = actx.sampleRate;
     noiseBuf = actx.createBuffer(1, n, n);
     const d = noiseBuf.getChannelData(0);
@@ -468,9 +496,28 @@ function unlockAudio() {
   }
   if (actx.state === 'suspended') actx.resume();
 }
-function tone(type, f0, f1, dur, vol, wait = 0) {
+// A hundred plops are not a hundred times as loud as one: whatever sounds together
+// shares the room, and what could not be heard any more is not played.
+function share(t0, dur, vol) {
+  const now = actx.currentTime;
+  if (playing.length > 60) playing = playing.filter((q) => q[1] > now);
+  let sum = 0;
+  for (const [a, b, v] of playing) if (a < t0 + dur * 0.5 && b > t0) sum += v;
+  const v = vol / (1 + sum / BUDGET);
+  if (v < 0.006) return 0;
+  playing.push([t0, t0 + dur, v]);
+  return v;
+}
+let hushed = false;
+function hush(on) {
+  if (!actx || on === hushed) return;
+  hushed = on;
+  room.gain.setTargetAtTime(on ? HUSH : 1, actx.currentTime, on ? 0.04 : 0.25);
+}
+function tone(type, f0, f1, dur, loud, wait = 0) {
   if (!actx) return;
-  const t0 = actx.currentTime + wait;
+  const t0 = actx.currentTime + wait, vol = share(t0, dur, loud);
+  if (!vol) return;
   const o = actx.createOscillator();
   const g = actx.createGain();
   o.type = type;
@@ -482,9 +529,10 @@ function tone(type, f0, f1, dur, vol, wait = 0) {
   o.connect(g); g.connect(out);
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
-function noise(freq, dur, vol, wait = 0) {
+function noise(freq, dur, loud, wait = 0) {
   if (!actx) return;
-  const t0 = actx.currentTime + wait;
+  const t0 = actx.currentTime + wait, vol = share(t0, dur, loud);
+  if (!vol) return;
   const src = actx.createBufferSource();
   const lp = actx.createBiquadFilter();
   const g = actx.createGain();
@@ -528,6 +576,13 @@ const toot = (q) => { for (let i = 0; i < 4 + q * 9; i++) tone('square', 170 - q
 const sizzle = () => { noise(5200, 0.35, 0.08); bubble(); };
 const clunk = () => { noise(700, 0.12, 0.35); tone('triangle', 170, 90, 0.14, 0.16); };
 const puffing = () => noise(1000, 0.25, 0.08);
+const hic = (p = 1) => { tone('sine', 380 * p, 900 * p, 0.07, 0.2); tone('sine', 700 * p, 420 * p, 0.05, 0.08, 0.08); };
+const sniff = () => [0, 0.32].forEach((w) => noise(2400, 0.2, 0.12, w));
+const achoo = (q) => { noise(3000, 0.4, 0.3 + q * 0.2); tone('sawtooth', 420, 120, 0.22, 0.08); };
+const rumbling = (q) => { for (let i = 0; i < 7; i++) tone('triangle', rand(70, 105), 55, 0.2, 0.16 + q * 0.1, i * 0.2); };
+const brr = () => { for (let i = 0; i < 9; i++) tone('triangle', 520 + (i % 2) * 60, 500, 0.06, 0.08, i * 0.09); };
+const tune = (p = 1) => [392, 523, 659, 523, 784].forEach((f, i) => tone('sawtooth', f * p, f * p, i === 4 ? 0.4 : 0.14, 0.05, i * 0.18));
+const twinkle = () => [1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, f, 0.5, 0.06, i * 0.1));
 const lullaby = () => [523, 440, 392, 330].forEach((f, i) => tone('sine', f, f, 0.5, 0.07, i * 0.42));
 
 // --- pictures ---------------------------------------------------------------
@@ -594,6 +649,21 @@ const DRAW_FOOD = {
     c.fillStyle = '#b9c0ca'; box(c, -15, -19, 30, 38, 4); c.fillStyle = '#3c8fd0'; c.fillRect(-15, -12, 30, 24);
     c.fillStyle = '#c2622f'; for (const [x, y] of [[-6, -3], [5, 0], [-3, 6]]) oval(c, x, y, 5, 3.3, 0.5);
     c.fillStyle = '#e4e8ee'; oval(c, 0, -18, 14, 3.4);
+  },
+  umbrella(c) {
+    line(c, [[0, -4], [0, 15]], '#8a5a2a', 3.5); c.strokeStyle = '#8a5a2a'; c.lineWidth = 3.5; c.beginPath(); c.arc(-4, 15, 4, 0, Math.PI); c.stroke();
+    fillPath(c, '#5b78d8', 'M-24 0 Q-22 -23 0 -23 Q22 -23 24 0 Q20 -5 16 0 Q12 -5 8 0 Q4 -5 0 0 Q-4 -5 -8 0 Q-12 -5 -16 0 Q-20 -5 -24 0 Z');
+    fillPath(c, '#fbd45e', 'M-8 0 Q-9 -16 0 -23 Q9 -16 8 0 Q4 -5 0 0 Q-4 -5 -8 0 Z'); c.fillStyle = '#5b78d8'; dot(c, 0, -23, 2.6);
+  },
+  trumpet(c) {
+    line(c, [[-22, 0], [12, 0]], '#d9a02a', 6); c.strokeStyle = '#d9a02a'; c.lineWidth = 4; c.beginPath(); c.roundRect(-13, 0, 21, 11, 5); c.stroke();
+    fillPath(c, '#f6c43c', 'M6 -3 Q16 -4 25 -13 L25 13 Q16 4 6 3 Z'); c.fillStyle = '#c98a1c'; oval(c, 25, 0, 3, 13);
+    for (const x of [-8, -2, 4]) line(c, [[x, -3], [x, -9]], '#f6e3a0', 3.6); line(c, [[-24, -4], [-24, 4]], '#f6c43c', 4);
+  },
+  star(c) {
+    c.fillStyle = '#ffdc5a'; c.strokeStyle = '#ffdc5a'; c.lineWidth = 7; c.lineJoin = 'round'; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = i * 0.6283 - Math.PI / 2, q = i % 2 ? 9 : 19; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff4bf'; oval(c, -5, -5, 5, 3.4, -0.6); c.fillStyle = '#5a4630'; dot(c, -4, 1, 1.8); dot(c, 4, 1, 1.8);
   },
   sock(c) {
     fillPath(c, '#dfe6ce', 'M-8 -20 L10 -20 L10 4 Q10 18 -6 18 L-14 18 Q-23 15 -18 7 Q-8 6 -8 -2 Z');
@@ -1181,7 +1251,6 @@ const DEBUG = [
   ['+8 food', (a) => a.add(8)],
   ['+30 food', (a) => a.add(30)],
   ['+100 food', (a) => a.add(100)],
-  ...RECIPES.filter((q) => ['pizza', 'pancakes', 'spaghetti', 'cookies', 'burger', 'hotdog', 'sushi', 'milkshake'].includes(q.id)).map((q) => ['60 x ' + q.id, (a) => a.recipe(q.id, 60)]),
   ['+guest egg', (a) => a.egg()],
   ...SILLY_KINDS.map((k) => ['+' + k, (a) => a.only(k)]),
   ...RECIPES.map((r) => [r.id, (a) => a.recipe(r.id)]),
@@ -1229,6 +1298,7 @@ export default function SillySupper() {
     // --- state -------------------------------------------------------------
     const S = {
       phase: 'shop', since: 0, t: 0, next: null, nextAt: 0, fade: 0,
+      soon: [], gag: null, gagAt: -1e9, gags: [], deckOf: [], tummy: {}, came: false, spare: [],
       scroll: 0, stock: [], loose: [], duckFat: 0, duckBite: -1e9, fed: 0, sheepHop: 0,
       queue: [], poured: 0, pours: 0, thudAt: 0, cartX: 0, gulps: [], extra: 0, gulpAt: 0, had: [], deck: [],
       hops: [], pot: [], counted: 0, lastHop: 0, heat: 0, stir: 0, lid: null,
@@ -1237,9 +1307,9 @@ export default function SillySupper() {
       cooking: null, makes: 0, order: [], turns: [], leave: null, foot: 0,
       push: 0, moaned: false, duckLook: 0, gas: 0, landed: 0,
       bake: false, sink: 0, slip: 0, floor: [], snack: null, door: 0, trayAt: 0, bounce: 0, shut: false,
-      left: {}, seen: {}, built: 0, tall: false, burped: false,
+      left: {}, seen: {}, built: 0, tall: false, burped: false, finished: false,
       z: 1, cx: VW / 2, cy: VH / 2,
-      lines: [], line: null, voiced: false, lastPick: 0, suppers: 0, log: [], rescued: 0, heard: [],
+      lines: [], line: null, voiced: false, lastPick: 0, suppers: 0, log: [], rescued: 0, heard: [], pressed: -1e9, presses: 0,
     };
     let nextId = 1;
 
@@ -1341,12 +1411,13 @@ export default function SillySupper() {
         return { id: nextId++, x: s.x, row: s.row, egg: e >= 0, kind, wob: 0 };
       });
       Object.assign(S, {
+        soon: [], gag: null, tummy: {}, came: false, spare: [],
         scroll: 0, duckFat: 0, fed: 0, cartX: 0, gulps: [], extra: 0, gulpAt: 0, hops: [], pot: [], counted: 0, heat: 0, eggs: [], guests: [],
         dish: null, bites: [], biteN: 0, puffs: [], lid: null, stir: 0, count: 0,
         lastPick: now, cooking: null, makes: 0, turns: [], leave: null, foot: 0,
         push: 0, moaned: false, duckLook: 0, gas: 0, landed: 0,
         bake: false, sink: 0, slip: 0, floor: [], snack: null, door: 0, trayAt: 0, bounce: 0, shut: false,
-        left: {}, seen: {}, built: 0, tall: false, burped: false,
+        left: {}, seen: {}, built: 0, tall: false, burped: false, finished: false,
       });
       S.z = 1; S.cx = VW / 2; S.cy = VH / 2;
       setPhase('shop', now);
@@ -1392,7 +1463,8 @@ export default function SillySupper() {
     const softThud = (now) => { if (now - S.thudAt > 55) { S.thudAt = now; thud(); } };
     const unloose = (f) => { Composite.remove(world, f.body); S.loose.splice(S.loose.indexOf(f), 1); };
     // At the end, whatever is added lands on the dinner table.
-    const atTable = () => S.phase === 'count' || S.phase === 'reveal' || S.phase === 'eat' || S.phase === 'rest';
+    // (while it cooks too, once the cart has been back with more: the pot is full)
+    const atTable = () => (S.came && (S.phase === 'mix' || S.phase === 'cook')) || S.phase === 'count' || S.phase === 'reveal' || S.phase === 'eat' || S.phase === 'rest';
     // What has been added comes down one after another, as fast as there is room for
     // it. A pile that reaches the ceiling has the rest of it waiting above.
     function pour(now) {
@@ -1489,24 +1561,160 @@ export default function SillySupper() {
         }
       }
       Engine.update(engine, 16.666);
-      if (S.gas && (now - S.duckBite > BURP_MS || S.duckFat > DUCK_HOLDS)) duckBurps(DUCK_X + 70, FLOOR - 70, 1);
+      letOut(now);
     }
     function duckEats(kind, now) {
-      S.fed++; S.gas++; S.duckFat += DUCK_FULL; S.duckBite = now; gulp();
+      S.fed++; S.gas++; S.duckBite = now; gulp();
+      S.duckFat += DUCK_FULL * (1 - S.duckFat / DUCK_HOLDS); // tighter and tighter, like a balloon
+      if (kind) S.tummy[kind] = (S.tummy[kind] || 0) + 1;
       if (S.fed % 4 === 1) quack();
       if (kind && !talking()) say(phrase('dropped', { a: withArticle(kind) }), 'soft');
     }
-    // What went in has to come out: as big a burp as the meal was, and it blows.
-    // After a bite or two it is too small to notice.
-    function duckBurps(x, y, dir) {
-      const q = S.gas / (S.gas + 14);
-      S.gas = 0; S.duckFat *= 0.4;
-      if (q < 0.15) return;
-      belch(q);
-      for (let i = 0; i < 6 + q * 26; i++) puff(x, y + rand(-8, 8), dir * rand(2, 5 + q * 9), rand(-1.6, 1.2) * (0.6 + q), i % 3 ? '#eaf6d8' : '#ffffff', rand(5, 9 + q * 9), 0.35, 0.022);
-      for (const s of S.stock) s.wob = Math.max(s.wob, q * 1.4);
-      S.sheepHop = Math.max(S.sheepHop, q > 0.3 ? 1 : 0); S.shake = Math.max(S.shake, q * 9);
-      if (q > 0.4 || !talking()) say(phrase('burp'));
+
+    // --- what goes in has to come out -----------------------------------------
+    // Whoever has eaten a lot lets some of it out again, and that sets off the others:
+    // a burp makes the sheep jump, hiccups are catching, whoever lands makes everybody
+    // bounce. What comes out is what went in, if there was enough of it (OUT, and the
+    // silly things). Ordinary food takes turns: burp, hiccups, sneeze, rumbling tummy.
+    function after(ms, f) { S.soon.push({ at: S.t + ms, f }); }
+    function nextGag(tummy = {}) {
+      const all = Object.values(tummy).reduce((a, b) => a + b, 0);
+      const k = Object.keys(tummy).filter((q) => OUT[q] || FOODS[q].silly).sort((a, b) => tummy[b] - tummy[a])[0];
+      if (k && tummy[k] >= all * 0.2) return OUT[k] || FOODS[k].does;
+      if (!S.deckOf.length) { S.deckOf = shuffle(TURNS); if (S.deckOf[S.deckOf.length - 1] === S.gags[S.gags.length - 1]) S.deckOf.unshift(S.deckOf.pop()); }
+      return S.deckOf.pop();
+    }
+    // Everybody but the one who did it, nearest first. (On foot, the duck did it.)
+    const others = (g) => S.guests.filter((o) => o !== g && !o.from && !(S.snack && o.kind === 'duck')).sort((a, b) => Math.abs(a.x - (g ? g.x : 0)) - Math.abs(b.x - (g ? g.x : 0)));
+    const hop = (o, v) => { if (o.hop === 0 && !o.up) o.hop = -v; };
+    const wow = (o, ms, mood = 'wow') => { if (S.t > o.until || o.mood === 'wow') { o.mood = mood; o.until = S.t + ms; } };
+    // The shopping jumps as well, in the shop and at home.
+    function jump(q) {
+      for (const f of S.loose) if (f.landed && !f.spilt) Body.setVelocity(f.body, { x: f.body.velocity.x + rand(-1, 1) * q, y: f.body.velocity.y - rand(2, 5) * q });
+      for (const o of S.stock) o.wob = Math.max(o.wob, q);
+    }
+    // They jump; the sheep always highest.
+    function startle(g, q) {
+      if (S.phase === 'shop') { S.sheepHop = 1; baa(); return; }
+      others(g).forEach((o, i) => after(i * 130, () => { hop(o, (o.kind === 'sheep' ? 6 : 3) + q * 2.5); wow(o, 900); if (o.kind === 'sheep') baa(); }));
+    }
+    function thump(g) { clunk(); S.shake = Math.max(S.shake, 6); jump(0.8); startle(g, 0.4); }
+
+    // What one of them does at the table, done to the others.
+    function domino(g, does, big) {
+      const all = others(g);
+      all.forEach((o, i) => {
+        const away = Math.sign(o.x - g.x) || 1;
+        if (does === 'stink') after(900 + i * 350, () => { o.x += away * 26; hop(o, 3.5); o.mood = 'stink'; o.tint = '#cfd9a6'; o.until = S.t + 1900; if (!i) yuck(); });
+        else if (does === 'squeak') after(650 + i * 420, () => { hop(o, 7); wow(o, 900); tone('sine', 900 + i * 250, 1700 + i * 250, 0.12, 0.14); });
+        else if (does === 'bubbles') for (let j = 0; j < 2; j++) after(900 + i * 300 + j * 800, () => { hop(o, 4); wow(o, 600); pop(1.5 + i * 0.3 + j * 0.2); for (let n = 0; n < 6; n++) puff(o.x + rand(-6, 6), o.y - 44, rand(-2.4, 2.4), rand(-2.4, 1), '#c9f0fa', 3, 0, 0.05); });
+        // blow it out!
+        else if (does === 'fire') for (let j = 0; j < 3; j++) after(1300 + j * 420, () => {
+          o.mood = 'wow'; o.until = S.t + 500; noise(1300, 0.3, 0.1);
+          for (let n = 0; n < 7; n++) puff(o.x - away * 24, o.y + 14, -away * rand(3, 6), rand(-0.8, 0.4), '#ffffff', rand(4, 8), 0.2, 0.045);
+          if (j === 2 && !i) { g.does = null; g.tint = null; g.mood = 'yum'; g.until = S.t + 900; noise(4200, 0.6, 0.14); for (let n = 0; n < 12 + big * 3; n++) puff(g.x + rand(-18, 18), g.y - 10, rand(-0.5, 0.5), rand(-2, -0.7), '#ffffff', rand(7, 14), 0.25, 0.015); }
+        });
+        else if (does === 'float') after(500 + i * 200, () => wow(o, 1900));
+        else if (does === 'music') for (let j = 0; j < 5; j++) after(400 + j * 440 + (i % 2) * 220, () => { hop(o, 4.2); o.mood = 'yum'; o.until = S.t + 600; o.x += (j % 2 ? 9 : -9); });
+        else if (does === 'glow') after(1100 + i * 800, () => { o.glow = true; wow(o, 900); tone('sine', 1047 * (1 + i * 0.26), 1047 * (1 + i * 0.26), 0.6, 0.08); });
+      });
+      if (does === 'music') for (let j = 0; j < 5; j++) after(200 + j * 440, () => hop(g, 4.6));
+    }
+
+    // Somebody at the table who has had a great deal. ask: say it, even if it must wait.
+    function tableGag(g, kind, q, now, ask = false) {
+      S.gagAt = now; S.gags.push(kind); g.ate = 0; g.tummy = {}; g.full *= 0.8;
+      const line2 = { burp: 'burp', hiccups: 'hiccups', sneeze: 'sneeze', rumble: 'rumble', jet: 'toot', shiver: 'shiver', pops: 'pops' }[kind];
+      if (line2 && (ask || !talking())) say(phrase(line2, { g: g.kind }));
+      const dir = g.face < 0 ? -1 : 1, set = (mood, ms, tint = null) => { g.mood = mood; g.tint = tint; g.until = S.t + ms; };
+      if (kind === 'burp') {
+        belch(q); g.sqv = -0.2; g.hop = -2 - q * 3; g.open = 1; set('wow', 900); S.shake = q * 7;
+        for (let i = 0; i < 6 + q * 16; i++) puff(g.x + dir * 8, g.y + 14, dir * rand(2, 7) * (0.5 + q * 0.5), rand(-1.6, 0.6), '#eaf6d8', rand(4, 8 + q * 6), 0.3, 0.022);
+        startle(g, q);
+      } else if (kind === 'hiccups') {
+        // and they are catching
+        [g, ...others(g)].slice(0, 3).forEach((o, i) => { for (let j = 0; j < 3 - i; j++) after(i * 1150 + j * 420, () => { hic(1 + i * 0.25); hop(o, 5); o.sqv = -0.16; o.mood = 'wow'; o.until = S.t + 380; }); });
+      } else if (kind === 'sneeze') {
+        sniff(); set('stink', 800); g.sqv = -0.12;
+        after(800, () => {
+          achoo(q); g.sqv = 0.3; g.open = 1; set('wow', 700); S.shake = 5 + q * 6;
+          for (let i = 0; i < 16 + q * 20; i++) puff(g.x + dir * 20, g.y + 14, dir * rand(3, 11), rand(-2.4, 1.6), i % 2 ? '#ffffff' : '#d6eef6', rand(3, 7), 0.16, 0.03);
+          for (const o of others(g)) { o.x += Math.sign(o.x - g.x) * 30; o.lagv += 0.7; hop(o, 4); wow(o, 900); }
+        });
+      } else if (kind === 'rumble') {
+        rumbling(q); set('wow', 1500);
+        for (let j = 0; j < 6; j++) after(j * 230, () => { g.sqv += j % 2 ? 0.16 : -0.16; S.shake = Math.max(S.shake, 2 + q * 3); for (const o of others(g)) hop(o, 2 + q * 1.5); });
+      } else if (kind === 'jet') {
+        toot(q); g.does = 'float'; set('wow', 1300); g.does = 'float'; after(1300, () => { g.does = null; });
+        for (let i = 0; i < 14 + q * 20; i++) puff(g.x + rand(-14, 14), g.y + 60, rand(-2, 2), rand(0.4, 2.4), i % 2 ? '#d9c79a' : '#e9ddb8', rand(6, 12), 0.3, 0.02);
+      } else if (kind === 'shiver') {
+        brr(); set('stink', 1500, '#9fd0ee'); for (let j = 0; j < 10; j++) after(j * 130, () => { g.x += j % 2 ? 7 : -7; });
+        for (const [i, o] of others(g).entries()) after(900 + i * 400, () => { brr(); o.tint = '#bfe0f2'; o.mood = 'stink'; o.until = S.t + 800; o.x += 6; });
+      } else if (kind === 'pops') {
+        for (let j = 0; j < 6; j++) after(j * 210, () => { const o = j % 2 ? others(g)[(j >> 1) % Math.max(1, others(g).length)] || g : g; pop(1.2 + j * 0.12); hop(o, 4.5); puff(o.x, o.y - 40, rand(-2, 2), -3, '#fff3cf', 9, 0, 0.02, 0.12); });
+      } else {
+        // something silly has come up again
+        g.does = kind; g.big = 1 + q; set(MOOD[kind] || 'wow', 2200, TINT[kind] || null); g.does = kind; if (kind === 'glow') g.glow = true;
+        ({ fire: whoosh, stink: yuck, bubbles: blub, squeak, float: whoosh, music: tune, glow: twinkle }[kind] || boing)();
+        domino(g, kind, g.big);
+      }
+    }
+
+    // The duck on its feet, in the shop or on the kitchen floor.
+    const duckAt = () => (S.phase === 'shop' ? { x: DUCK_X - S.duckLook * 22, y: FLOOR, dir: 1 } : S.snack || { x: 545, y: WALK_Y, dir: -1 });
+    const duckBig = () => 1 + S.duckLook * 0.45;
+    // done: it has nothing else to do.
+    function letOut(now, done = false) {
+      if (!S.gas || S.gag || (now - S.gagAt < GAG_MS && !done)) return;
+      if (now - S.duckBite < (done ? 500 : BURP_MS) && S.duckFat < DUCK_HOLDS * 0.8) return;
+      const silly = Object.keys(S.tummy).some((k) => FOODS[k].silly), q = Math.max(silly ? 0.25 : 0, S.gas / (S.gas + 14)), full = S.tummy;
+      S.gas = 0; S.tummy = {}; S.duckFat *= 0.8;
+      if (q < 0.15 || now - S.gagAt < 1500) return;
+      const kind = nextGag(full);
+      S.gagAt = now; S.gags.push(kind);
+      S.gag = { kind, at: now, q, ms: { burp: 1100, hiccups: 1900, sneeze: 1500, rumble: 1700, jet: 1500, shiver: 1500, pops: 1500, float: 3400, music: 2400, glow: 3000, fire: 1700, stink: 1900, bubbles: 2100, squeak: 1500 }[kind] };
+      const own = { burp: 'burp', hiccups: 'hiccups', sneeze: 'sneeze', rumble: 'rumble', jet: 'jet', shiver: 'shiver', pops: 'pops' }[kind];
+      if (!talking()) say(own ? phrase(own, { g: 'duck' }) : FOODS[Object.keys(full).find((k) => FOODS[k].does === kind)].cry[S.gags.length % 2]);
+      const at = () => { const d = duckAt(), b = duckBig(); return [d.x + d.dir * 46 * b, d.y - 58 * b, d.dir]; };
+      if (kind === 'burp') {
+        const [x, y, dir] = at(); belch(q);
+        for (let i = 0; i < 6 + q * 26; i++) puff(x, y + rand(-8, 8), dir * rand(2, 5 + q * 9), rand(-1.6, 1.2) * (0.6 + q), i % 3 ? '#eaf6d8' : '#ffffff', rand(5, 9 + q * 9), 0.35, 0.022);
+        jump(q); startle(null, q); S.shake = Math.max(S.shake, q * 9);
+      } else if (kind === 'hiccups') {
+        // each one makes the sheep hop too, half a beat behind
+        for (let j = 0; j < 3; j++) { after(j * 600, () => { hic(0.9); }); after(j * 600 + 280, () => { hic(1.4); startle(null, 0); jump(0.3); }); }
+      } else if (kind === 'sneeze') {
+        sniff();
+        after(800, () => {
+          const [x, y, dir] = at(); achoo(q); S.shake = 5 + q * 6; jump(0.5 + q * 0.5); startle(null, q);
+          if (S.phase === 'shop') S.scroll += 14; // and off goes the cart
+          for (let i = 0; i < 24 + q * 24; i++) puff(x, y + rand(-6, 6), dir * rand(4, 15), rand(-3, 2), i % 2 ? '#ffffff' : '#d6eef6', rand(3, 8), 0.16, 0.026);
+        });
+      } else if (kind === 'rumble') {
+        rumbling(q);
+        for (let j = 0; j < 5; j++) after(200 + j * 300, () => { S.shake = Math.max(S.shake, 3 + q * 4); jump(0.35); if (j % 2 === 0) startle(null, 0); });
+      } else if (kind === 'jet') { toot(q); after(1450, () => thump(null)); } else if (kind === 'shiver') brr();
+      else if (kind === 'pops') { for (let j = 0; j < 5; j++) after(j * 290, () => { pop(1 + j * 0.15); if (j % 2) startle(null, 0); }); } else if (kind === 'float') { whoosh(); after(3350, () => thump(null)); } else if (kind === 'music') { tune(); for (let j = 0; j < 4; j++) after(j * 560, () => startle(null, 0)); } else if (kind === 'glow') twinkle();
+      else if (kind === 'fire') { whoosh(); after(500, () => startle(null, 1)); } else if (kind === 'stink') { yuck(); after(700, () => startle(null, 0.5)); } else if (kind === 'bubbles') { blub(); after(900, () => startle(null, 0)); } else if (kind === 'squeak') for (let j = 0; j < 3; j++) after(j * 480, () => { squeak(); startle(null, 0); });
+    }
+    // While it goes on: smoke, bubbles and so on.
+    function gagStep(now) {
+      const { kind, at, ms, q } = S.gag, t = now - at, { x, y, dir } = duckAt(), b = duckBig();
+      if (t > ms) { S.gag = null; return; }
+      const mx = x + dir * 46 * b, my = y - 58 * b - duckLift();
+      if (kind === 'fire') for (let i = 0; i < 2; i++) puff(mx, my, dir * rand(4, 9), rand(-1.6, 0.8), i ? '#ff9a2e' : '#ffd84a', rand(6, 12) * (0.8 + q * 0.5), 0.2, 0.035);
+      if (kind === 'stink' && Math.random() < 0.3) puff(x + rand(-30, 30) * b, y - rand(20, 70) * b, rand(-0.5, 0.5), -0.9, '#a8bf62', rand(8, 16), 0.15, 0.014);
+      if (kind === 'bubbles' && Math.random() < 0.5) puff(mx, my, dir * rand(0.4, 2.6), rand(-2.6, -0.8), Math.random() < 0.5 ? '#c9f0fa' : '#f3d9fa', rand(6, 15), 0.04, 0.009);
+      if (kind === 'jet' && t < 700) for (let i = 0; i < 2; i++) puff(x - dir * 34 * b, y - 22 * b - duckLift(), -dir * rand(1, 4), rand(1, 4), i ? '#d9c79a' : '#e9ddb8', rand(7, 14), 0.3, 0.025);
+      if (kind === 'pops' && Math.random() < 0.12) puff(x + rand(-10, 20) * b, y - 80 * b, rand(-2.4, 2.4), rand(-5, -3), '#fff3cf', rand(6, 10), 0, 0.016, 0.16);
+      if (kind === 'music' && Math.random() < 0.09) puff(mx, my, dir * rand(0.6, 2), rand(-2, -1), Math.random() < 0.5 ? '#f6c43c' : '#e86a8a', 6, 0, 0.012);
+    }
+    // How far it is off the ground, but never so high that it leaves the picture.
+    function duckLift() {
+      if (!S.gag) return 0;
+      const { kind, at, ms, q } = S.gag, t = S.t - at, u = clamp(t / ms, 0, 1), top = Math.max(16, FLOOR - 110 - 86 * duckBig() * 1.2);
+      const beat = (every, h) => Math.max(0, Math.sin(((t % every) / (every * 0.6)) * Math.PI)) * (t % every < every * 0.6 ? h : 0);
+      return Math.min(top, { hiccups: beat(600, 26), pops: beat(290, 20), music: beat(560, 20), squeak: beat(480, 34), jet: Math.sin(u * Math.PI) * (70 + q * 150), float: ease(clamp(u * 2.2, 0, 1)) * (u < 0.86 ? 1 : ease(clamp((1 - u) / 0.14, 0, 1))) * (190 + Math.sin(t * 0.004) * 10) }[kind] || 0);
     }
 
     // --- the kitchen -------------------------------------------------------
@@ -1530,7 +1738,7 @@ export default function SillySupper() {
     const newGuest = (kind, grown) => ({
       kind, grown, x: NEST.x, y: NEST.y - 20, from: null, hop: 0, full: 0, mood: 'calm', tint: null, blink: rand(0, 3000),
       until: 0, does: null, look: -1, lookY: 0, id: nextId++,
-      open: 0, chew: 0, lean: 0, face: -1, sq: 0, sqv: 0, lag: 0, lagv: 0, bang: 0, chewT: 0, after: null, big: 1,
+      ate: 0, tummy: {}, glow: false, up: false, open: 0, chew: 0, lean: 0, face: -1, sq: 0, sqv: 0, lag: 0, lagv: 0, bang: 0, chewT: 0, after: null, big: 1,
     });
     const seat = (i, n) => lerp(SEATS.l, SEATS.r, (i + 0.5) / n);
     // everybody moves up to make room for a dinner that they could not see over
@@ -1588,12 +1796,13 @@ export default function SillySupper() {
           for (let i = 0; i < 8; i++) puff(tx + rand(-14, 14), ty, rand(-2, 2), rand(-4.5, -1.5), rgb(broth()), rand(3, 6), 0, 0.025, 0.2);
         }
       }
-      if (!S.loose.length && !S.queue.length && !S.hops.length && !talking() && now - S.since > 1500 && now > S.lastHop) {
+      if (!S.loose.length && !S.queue.length && !S.hops.length && !S.gag && !talking() && now - S.since > 1500 && now > S.lastHop) {
         S.hatchAt = now + 3000;
         S.dish = dishOf(S.order, S.cooking, S.had);
         // more food has made it something else: into the bowl with it, or out of it
         if (S.bake !== S.dish.bake) { pop(0.7); for (let i = 0; i < 40; i++) puff(POT.x + rand(-100, 100), rand(POT.rim - 60, POT.bottom), rand(-1.5, 1.5), rand(-1.5, 0.3), '#ffffff', rand(16, 34), 0.4, 0.02); }
         S.bake = S.dish.bake;
+        if (S.spare.length) { S.came = true; S.queue = S.spare; S.spare = []; say(phrase('rain')); }
         if (S.bake) { setPhase('mix', now); say(phrase(S.dish.r.whole ? 'toss' : 'mix')); return; }
         S.lid = { x: POT.x, y: -60, vy: 0, vx: 0, a: 0, on: false };
         setPhase('cook', now);
@@ -1619,6 +1828,7 @@ export default function SillySupper() {
     // Food for a dinner that is already cooking: the cart comes back with it, and what
     // is in the oven comes out again.
     function moreFood(now) {
+      S.came = true;
       if (S.lid) { S.lid = null; pop(0.8); for (let i = 0; i < 14; i++) steam(true); }
       if (S.bake && S.phase === 'cook') clunk();
       S.sink = Math.min(S.sink, 0.25); S.heat = S.bake ? 0 : Math.min(S.heat, 0.3);
@@ -1655,9 +1865,13 @@ export default function SillySupper() {
         S.gulps.splice(S.gulps.indexOf(u), 1);
         const { g } = u, { does, silly } = FOODS[u.kind];
         S.extra++; S.gulpAt = now; g.full = Math.min(4, g.full + 0.02); g.sqv += 0.03;
-        if (silly) { Object.assign(g, { does, big: 1, until: now + 900, mood: { fire: 'fire', stink: 'stink' }[does] || 'wow', tint: { fire: '#e8442e', stink: '#a8bf62' }[does] || null }); } else if (now > g.until) { g.mood = 'yum'; g.until = now + 500; }
-        if (now - S.thudAt > 90) { S.thudAt = now; if (does === 'squeak') squeak(); else if (S.extra % 3) gulp(); else munch(); }
+        g.ate++; g.tummy[u.kind] = (g.tummy[u.kind] || 0) + 1;
+        if (silly) { Object.assign(g, { does, big: 1, until: now + (does === 'float' ? 1800 : 900), mood: MOOD[does] || 'wow', tint: TINT[does] || null }); if (does === 'glow') g.glow = true; if (now - S.gagAt > GAG_MS * 0.5) { S.gagAt = now; domino(g, does, 1); } } else if (now > g.until) { g.mood = 'yum'; g.until = now + 500; }
+        if (now - S.thudAt > 90) { S.thudAt = now; if (does === 'squeak') squeak(); else if (does === 'music') tune(rand(0.8, 1.3)); else if (does === 'glow') twinkle(); else if (S.extra % 3) gulp(); else munch(); }
       }
+      // so much in there that some of it has to come out again
+      const full = S.guests.find((g) => g.ate > 26 && g.y === SEATS.y);
+      if (full && !S.snack && now - S.gagAt > GAG_MS) tableGag(full, nextGag(full.tummy), full.ate / (full.ate + 40), now);
       if (S.extra && !lots && !S.gulps.length && now - S.gulpAt > 350) { say(phrase('rained', { n: toWords(S.extra) })); S.extra = 0; }
     }
     const tableClear = (now) => !S.loose.length && !S.queue.length && !S.gulps.length && !S.extra && now - S.gulpAt > 1500;
@@ -1687,7 +1901,7 @@ export default function SillySupper() {
         w = S.snack = { mode: 'down', at: now, x: duck.x, y: duck.y + 60, dir: -1, walk: 0 }; quack();
       }
       const q = clamp((now - w.at) / 550, 0, 1);
-      if (w.mode === 'walk') {
+      if (w.mode === 'walk' && S.gag) { /* one thing at a time */ } else if (w.mode === 'walk') {
         const next = S.floor.reduce((b, f) => (!b || Math.abs(f.x - w.x) < Math.abs(b.x - w.x) ? f : b), null);
         if (next) {
           const far = next.x - w.x;
@@ -1696,10 +1910,9 @@ export default function SillySupper() {
             S.floor.splice(S.floor.indexOf(next), 1); duckEats(next.kind, now);
             duck.full = Math.min(2.6, duck.full + 0.07);
           }
-        } else if (now - S.duckBite > 700) {
-          if (S.gas) duckBurps(w.x + w.dir * 60, WALK_Y - 70, w.dir);
-          w.mode = 'up'; w.at = now; w.x0 = w.x;
-        }
+          letOut(now);
+        } else if (S.gas) letOut(now, true);
+        else if (now - S.duckBite > 700) { w.mode = 'up'; w.at = now; w.x0 = w.x; }
       } else {
         const i = S.guests.indexOf(duck), x = seatNow(i, S.guests.length), down = w.mode === 'down';
         const a = down ? q : 1 - q;
@@ -1788,7 +2001,7 @@ export default function SillySupper() {
     function reveal(now) {
       setPhase('reveal', now);
       const d = S.dish = dishOf(S.order, S.cooking, S.had);
-      S.named = false; S.leave = null; S.built = 0; S.burped = false;
+      S.named = false; S.leave = null; S.built = 0; S.burped = false; S.finished = false;
       S.left = { main: 1 };
       S.seen = { main: d.n > 2 ? 0 : 1 }; // a tower is built up while you watch
       S.turns = whoEatsWhat(d, S.guests.length);
@@ -1816,7 +2029,8 @@ export default function SillySupper() {
         turns.push(...others, ...sides.slice(0, 2 - others.length));
       } else if (d.id) {
         const beside = [...others, ...sides].slice(0, free - 1), m = free - beside.length;
-        const main = Array.from({ length: m }, () => ({ key: 'main', part: 1 / m, n: 1, what: d.bite }));
+        // (some of it stays on the plate, to finish together)
+        const main = Array.from({ length: m }, () => ({ key: 'main', part: 0.65 / m, n: 1, what: d.bite }));
         turns.push(main.shift(), ...beside, ...main);
       } else {
         const slots = Math.max(free, plate.length);
@@ -1828,16 +2042,36 @@ export default function SillySupper() {
       return turns;
     }
 
+    // One turn is said once and eaten in a few bites, one after another.
     function guestBite(now) {
-      const g = S.guests[S.biteN % S.guests.length];
-      const t = S.turns[S.biteN];
-      S.left[t.key] = Math.max(0, partLeft(S.left, t.key) - t.part);
-      if (S.left[t.key] < 1e-6) S.left[t.key] = 0;
-      S.bites.push({ t, g, at: now, q: 0, done: false });
+      const g = S.guests[S.biteN % S.guests.length], t = S.turns[S.biteN];
       const words = { g: g.kind, a: t.what, m: t.k ? '' : t.what.replace(/^some /, '') };
       const own = !t.k && !t.many && (t.d || S.dish).type !== 'soup' && Math.random() < 0.5;
       say(phrase(t.k && FOODS[t.k].silly ? 'biteOdd' : t.many ? 'many' : own ? 'biteOf' : 'bite', words));
+      const m = t.k && t.n < 2 ? 1 : t.n > 2 ? 4 : 3;
+      for (let i = 0; i < m; i++) after(i * CHEW_MS, () => bite(g, { ...t, part: t.part / m, n: Math.ceil(t.n / m) }, i ? null : t));
       S.biteN++;
+    }
+    // whole: this is the first bite of that turn, and what it does goes by all of it.
+    function bite(g, t, whole) {
+      S.left[t.key] = Math.max(0, partLeft(S.left, t.key) - t.part);
+      if (S.left[t.key] < 1e-6) S.left[t.key] = 0;
+      S.bites.push({ t, g, at: S.t, q: 0, done: false, whole });
+    }
+    // What is still on the table when everybody has had a turn: they finish it together,
+    // round and round, until every plate is empty.
+    function finish(now) {
+      const d = S.dish, plates = [
+        ...(d.id ? [{ key: 'main', n: d.n }] : d.heap.map(({ k, n }) => ({ k, key: k, n }))), ...d.odds.map(({ k, n }) => ({ k, key: k, n })),
+        ...d.more.map((q, i) => ({ d: q, key: 'more' + i, n: q.n })), ...d.sides.map(({ k, n }) => ({ k, key: k, n })),
+      ].filter((q) => partLeft(S.left, q.key) > 0);
+      S.finished = true;
+      if (!plates.length) return;
+      say(phrase('allGone'));
+      const bites = plates.flatMap((q) => { const m = Math.min(q.k && q.n < 3 ? q.n : 4, 4), all = partLeft(S.left, q.key); return Array.from({ length: m }, (_, i) => ({ ...q, i, part: all / m + 1e-7, n: Math.ceil((q.n * all) / m) })); }).sort((a, b) => a.i - b.i);
+      const every = Math.min(GOBBLE_UP, 3400 / bites.length);
+      bites.forEach((t, i) => after(300 + i * every, () => bite(S.guests[i % S.guests.length], t, null)));
+      S.biteAt = now + 900 + bites.length * every;
     }
 
     function react(g, t, now) {
@@ -1845,13 +2079,16 @@ export default function SillySupper() {
       const does = (k && FOODS[k].does) || 'yum';
       g.big = Math.min(5, Math.sqrt(n));
       g.does = does; g.until = now + 3000 + g.big * 300; g.full = Math.min(4, g.full + 0.4 + 0.3 * g.big);
-      g.mood = { fire: 'fire', stink: 'stink', bubbles: 'wow', squeak: 'wow' }[does] || 'yum';
-      g.tint = { fire: '#e8442e', stink: '#a8bf62' }[does] || null;
+      g.mood = MOOD[does] || 'yum'; g.tint = TINT[does] || null;
       if (k && FOODS[k].cry) { const c = FOODS[k].cry; say(c[(S.suppers + S.biteN) % c.length]); }
       if (does === 'yum') { munch(); g.chewT = now + 1500; g.mood = 'calm'; } else gulp();
       if (does === 'fire') { whoosh(); S.shake = Math.max(S.shake, g.big * 3 - 3); }
       if (does === 'stink') yuck();
       if (does === 'bubbles') blub();
+      if (does === 'float') whoosh();
+      if (does === 'music') tune();
+      if (does === 'glow') { twinkle(); g.glow = true; }
+      if (does !== 'yum') domino(g, does, g.big);
       if (does === 'squeak') { squeak(); g.hop = -8.5; for (let i = 1; i < g.big; i++) tone('sine', 800 + i * 90, 1700, 0.1, 0.1, 0.5 + i * 0.16); }
       // a mountain of beans is a mountain of beans
       const beans = k === 'beans' || (!k && (t.d || S.dish).id === 'ricebeans') ? n / (n + 10) : 0;
@@ -1879,7 +2116,11 @@ export default function SillySupper() {
         }
         const dx = (tx - g.x) * 0.08;
         g.x += dx;
-        g.hop += 0.45; g.y += g.hop;
+        if (g.does === 'float' && now < g.until) {
+          // hanging from an umbrella
+          g.up = true; g.hop = 0; g.y += (SEATS.y - 58 - Math.sin(now * 0.003 + g.id) * 6 - g.y) * 0.05;
+        } else { g.hop += 0.45; g.y += g.hop; }
+        if (g.up && g.y >= SEATS.y) { g.up = false; thump(g); }
         if (g.y > SEATS.y) { if (g.hop > 1) g.sqv += g.hop * 0.045; g.y = SEATS.y; g.hop = 0; }
         if (g.after && now > g.chewT) { const f = g.after; g.after = null; f(); }
         if (now > g.until) {
@@ -1932,25 +2173,25 @@ export default function SillySupper() {
         if (S.leave !== null && now - S.leave > 800) { setPhase('eat', now); S.biteAt = now + 300; }
       } else if (S.phase === 'eat') {
         if (now > S.biteAt && !talking()) {
-          if (S.biteN < S.turns.length) { S.biteAt = now + BITE_MS; guestBite(now); } else if (!tableClear(now)) return; else if (!S.burped) {
+          if (S.biteN < S.turns.length) { S.biteAt = now + BITE_MS; guestBite(now); } else if (!S.finished) finish(now); else if (!tableClear(now)) return; else if (!S.burped) {
             // the one who ate most, if it was enough to hear
             S.burped = true;
             const g = S.guests.reduce((a, b) => (b.full > a.full ? b : a)), q = clamp((g.full - 1.3) / 2.6, 0, 1);
-            if (q > 0.1) {
-              S.biteAt = now + 900; belch(q); g.sqv = -0.2; g.hop = -2 - q * 3; g.open = 1; g.mood = 'wow'; g.until = now + 900; S.shake = q * 7;
-              for (let i = 0; i < 6 + q * 16; i++) puff(g.x - 8, g.y + 14, rand(-7, -2) * (0.5 + q * 0.5), rand(-1.6, 0.6), '#eaf6d8', rand(4, 8 + q * 6), 0.3, 0.022);
-              g.full *= 0.85; say(phrase('burp'));
-              for (const o of S.guests) if (o !== g) { o.mood = 'yum'; o.until = now + 1800; o.hop = -2.5; }
-            }
+            if (q > 0.1) { S.biteAt = now + 1900; tableGag(g, nextGag(), q, now, true); }
           } else {
-            setPhase('rest', now);
+            setPhase('rest', now); S.bites = [];
             say(phrase(isBig(d) ? 'nightMany' : 'night')); S.suppers++; lullaby();
             for (const q of [d, ...d.more]) if (q.id) S.had = [...S.had.filter((id) => id !== q.id), q.id].slice(-HAD);
           }
         }
         for (const b of S.bites) {
-          b.q = clamp((now - b.at) / 550, 0, 1);
-          if (b.q === 1 && !b.done) { b.done = true; react(b.g, b.t, now); }
+          b.q = clamp((now - b.at) / 420, 0, 1);
+          if (b.q < 1 || b.done) continue;
+          b.done = true;
+          if (b.whole) { react(b.g, b.whole, now); continue; }
+          // one more mouthful
+          munch(); b.g.chewT = Math.max(b.g.chewT, now + 420); b.g.sqv += 0.05; b.g.full = Math.min(4, b.g.full + 0.03);
+          if (!b.g.does && b.g.mood !== 'yum') { b.g.mood = 'yum'; b.g.until = now + 420; }
         }
       } else if (S.phase === 'rest' && t > REST_MS && !talking() && tableClear(now)) goTo(openShop, now);
       if (S.phase !== 'reveal') for (const k2 of Object.keys(S.left)) { const q = lerp(partLeft(S.seen, k2), S.left[k2], 0.09); S.seen[k2] = Math.abs(q - S.left[k2]) < 0.004 ? S.left[k2] : q; }
@@ -1960,6 +2201,8 @@ export default function SillySupper() {
 
     function step(now) {
       S.t = now;
+      for (const q of S.soon.filter((o) => now >= o.at)) { S.soon.splice(S.soon.indexOf(q), 1); q.f(now); }
+      if (S.gag) gagStep(now);
       if (S.phase === 'shop') shop(now);
       else {
         if (S.phase === 'unload') unload(now);
@@ -1980,7 +2223,7 @@ export default function SillySupper() {
       // tower. A little closer for baking, to see in at the window.
       const close = S.phase === 'eat' || S.phase === 'rest', bakes = S.bake && (S.phase === 'cook' || S.phase === 'count');
       const plate = plateNow();
-      const z = close ? clamp(VH / (dishTall(S.dish, partLeft(S.seen, 'main'), S.dish.odds.some((q) => partLeft(S.seen, q.k) > 0), S.seen) * plate.s + 90), 1, 1.85) : bakes ? 1.3 : 1;
+      const z = close ? clamp(VH / (dishTall(S.dish, partLeft(S.seen, 'main'), S.dish.odds.some((q) => partLeft(S.seen, q.k) > 0), S.seen) * plate.s + 90), 1, S.guests.some((g) => g.up || g.does === 'float') ? 1.3 : 1.85) : bakes ? 1.3 : 1;
       S.z += (z - S.z) * 0.05;
       S.cx += ((close ? VW - VW / 2 / z : bakes ? 545 : VW / 2) - S.cx) * 0.05;
       S.cy += ((close ? Math.max(VH / 2 / z, 484 - VH / 2 / z) : bakes ? 318 : VH / 2) - S.cy) * 0.05;
@@ -1995,6 +2238,7 @@ export default function SillySupper() {
       if (S.next && now >= S.nextAt) { const f = S.next; S.next = null; f(now); }
       S.fade += ((S.next ? 1 : 0) - S.fade) * 0.14;
       flushVoice(now);
+      hush(!!S.line && !S.line.ended);
     }
 
     const hello = (kind) => { const s = ANIMAL[kind].noise.slice(0, -1); return phrase('hello', { g: kind, s: s.toLowerCase(), S: s }); };
@@ -2116,12 +2360,34 @@ export default function SillySupper() {
       });
       ctx.restore();
     }
-    // Swells with everything it has eaten.
+    // Swells with everything it has eaten, and does whatever that makes it do.
     function drawDuckWalking(now, x = DUCK_X - S.duckLook * 22, y = FLOOR, walk = S.scroll * 0.16, dir = 1) {
-      const big = 1 + S.duckLook * 0.45;
+      const big = duckBig(), G = S.gag, t = G ? now - G.at : 0, kind = G ? G.kind : '', lift = duckLift();
+      let tilt = Math.sin(walk) * 0.05, sx = 1, dx = 0, open = clamp(1 - (now - S.duckBite) / 380, 0, 1);
+      const bite = G ? 0 : open;
+      if (kind === 'burp') { open = t < 800 ? 1 : 0; sx = 1 - 0.09 * Math.sin(clamp(t / 500, 0, 1) * Math.PI); }
+      if (kind === 'hiccups') open = lift > 4 ? 0.7 : 0;
+      if (kind === 'sneeze') { tilt = t < 800 ? -0.24 * ease(t / 800) : 0.22 * (1 - clamp((t - 860) / 500, 0, 1)); open = t < 800 ? 0.4 * (t / 800) : t < 1200 ? 1 : 0; }
+      if (kind === 'rumble') sx = 1 + Math.sin(t * 0.028) * 0.1 * (1 - t / G.ms);
+      if (kind === 'jet') { tilt = -0.3 * Math.sin((t / G.ms) * Math.PI); open = 0.6; }
+      if (kind === 'float') { tilt = Math.sin(t * 0.004) * 0.12; open = 0.4; }
+      if (kind === 'music') { tilt = Math.sin(t * 0.0112) * 0.16; open = lift > 4 ? 0.8 : 0.2; }
+      if (kind === 'shiver') dx = Math.sin(t * 0.09) * 3.5;
+      if (kind === 'fire') open = 1;
+      const mood = MOOD[kind] || { shiver: 'stink', sneeze: t < 800 ? 'stink' : 'wow', burp: 'yum', music: 'yum' }[kind] || (G ? 'wow' : 'calm');
       ctx.save();
-      ctx.translate(x + dir * 6, y); ctx.rotate(Math.sin(walk) * 0.05); ctx.scale(big * dir, big);
-      drawDuckOnFoot(ctx, { walk, bite: clamp(1 - (now - S.duckBite) / 380, 0, 1), fat: 1 + S.duckLook * 0.35, now });
+      ctx.translate(x + dir * 6 + dx, y - lift); ctx.rotate(tilt * dir); ctx.scale(big * dir * sx, big * (2 - sx));
+      drawDuckOnFoot(ctx, { walk: lift > 4 ? now * 0.03 : walk, bite, open, mood, tint: TINT[kind] || (kind === 'shiver' ? '#9fd0ee' : null), fat: 1 + S.duckLook * 0.35, now });
+      if (kind === 'float') drawFood(ctx, 'umbrella', 6, -104 - S.duckLook * 6, Math.sin(t * 0.004) * 0.15, 1.5);
+      ctx.restore();
+      if (kind === 'glow') glowAt(x, y - 46 * big, 90 * big, 0.38 * Math.sin((t / G.ms) * Math.PI), now);
+    }
+    function glowAt(x, y, r, much, now) {
+      const c = ctx.createRadialGradient(x, y, 4, x, y, r), h = Math.round(48 + Math.sin(now * 0.0009) * 60), a = Math.max(0, much * (0.85 + 0.15 * Math.sin(now * 0.005)));
+      c.addColorStop(0, `hsla(${h},95%,72%,${a.toFixed(3)})`); c.addColorStop(1, `hsla(${h},95%,72%,0)`);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = c; dot(ctx, x, y, r);
+      ctx.fillStyle = 'rgba(255,250,210,' + Math.min(0.9, a * 1.6).toFixed(3) + ')';
+      for (let i = 0; i < 5; i++) { const q = i * 1.26 + now * 0.0004, s = 1.4 + 1.6 * Math.abs(Math.sin(now * 0.004 + i * 2)); dot(ctx, x + Math.cos(q) * r * 0.72, y + Math.sin(q) * r * 0.6, s); }
       ctx.restore();
     }
 
@@ -2152,6 +2418,8 @@ export default function SillySupper() {
       if (S.snack) drawDuckWalking(now, S.snack.x, S.snack.y, S.snack.walk, S.snack.dir);
       for (const h of S.hops) if (h.go) drawThing(h, h.x, h.y, h.a);
       if (night) { ctx.fillStyle = 'rgba(28,24,80,' + (night * 0.38).toFixed(3) + ')'; ctx.fillRect(0, 0, VW, VH); }
+      // whoever has a star inside shines, most of all in the dark
+      for (const g of S.guests) if (g.glow && !(S.snack && g.kind === 'duck')) glowAt(g.x, g.y + 14, 66 + g.full * 6, 0.13 + night * 0.2, now + g.id * 900);
     }
 
     // The oven window glows only when something is baking. What is cooked in the pot
@@ -2307,7 +2575,8 @@ export default function SillySupper() {
         ctx.save();
         ctx.translate(g.x, g.y); ctx.scale(s * g.grown, s * g.grown);
         ctx.rotate(Math.sin(now * 0.0016 + g.id) * 0.05 + (g.does === 'stink' ? Math.sin(now * 0.01) * 0.12 : 0));
-        drawGuest(ctx, g, now); ctx.restore();
+        drawGuest(ctx, g, now); if (g.up) { ctx.translate(0, -30); drawFood(ctx, 'umbrella', 0, -46, Math.sin(now * 0.004) * 0.15, 1.7); }
+        ctx.restore();
       };
       const here = S.guests.filter((g) => !g.from && !(S.snack && g.kind === 'duck'));
       for (const g of here) one(g);
@@ -2477,17 +2746,31 @@ export default function SillySupper() {
     }
 
     function reset() {
-      Object.assign(S, { next: null, queue: [], had: [], suppers: 0, log: [], rescued: 0, lines: [], line: null, heard: [], shake: 0 });
+      Object.assign(S, { next: null, queue: [], gags: [], gagAt: -1e9, had: [], suppers: 0, log: [], rescued: 0, lines: [], line: null, heard: [], shake: 0 });
       S.t = performance.now();
       openShop(S.t);
     }
+    // How much of what a button adds still finds a place: the more there is, the less.
+    const roomFor = () => 1 - Math.min(1, (S.queue.length + S.loose.length + S.spare.length + (S.phase === 'unload' ? S.order.length : 0)) / ROOM);
     // Whatever is going on, there is somewhere for it to go.
     function drop(kind, egg) {
       if (egg && atTable()) return;
-      if (S.phase === 'mix' || S.phase === 'cook') moreFood(S.t);
+      if ((S.phase === 'mix' || S.phase === 'cook') && !S.came) moreFood(S.t);
       if (atTable() && !S.queue.length && !S.loose.length) say(phrase('rain'));
-      if (S.phase === 'unload' && !egg) S.order.push(kind);
+      if (S.phase === 'unload' && !egg) {
+        if (S.order.length >= POT_HOLDS) { S.spare.push({ kind, egg }); return; }
+        S.order.push(kind);
+      }
       S.queue.push({ kind, egg });
+    }
+    // Every press can be seen and heard at once, however full it is: they all look up.
+    function hey() {
+      const now = S.t, quick = now - S.pressed < 900;
+      S.presses = quick ? Math.min(12, S.presses + 1) : 0; S.pressed = now;
+      pop(0.8 + S.presses * 0.09);
+      if (S.phase === 'shop') { if (S.sheepHop <= 0.4) S.sheepHop = 0.75; return; }
+      for (const g of S.guests) if (g.y === SEATS.y && !g.from) { g.hop = -2.4 - (g.id % 3) * 0.5; if (now > g.until) { g.mood = 'wow'; g.until = now + 450; } }
+      if (S.spare.length && S.phase === 'unload') jump(0.6);
     }
     function dropped() { if (S.phase === 'unload' && !S.pot.length && !S.hops.length) S.bake = dishOf(S.order, S.cooking, S.had).bake; }
     // the list of voices comes late, and again when it changes
@@ -2503,7 +2786,9 @@ export default function SillySupper() {
       reset, tapAt, dishOf,
       // Food for a few different dinners, and other ones the next time: one of
       // everything would be good for the same dinner every night.
-      add(n) {
+      add(n0) {
+        const n = Math.max(3, Math.round(n0 * roomFor()));
+        hey();
         const from = Array.from({ length: n < 10 ? 1 : n < 50 ? 3 : 4 }, () => {
           if (!S.deck.length) S.deck = shuffle(RECIPES);
           return { r: S.deck.pop(), next: [] };
@@ -2523,13 +2808,15 @@ export default function SillySupper() {
         const left = EGG_KINDS.filter((e) => !have.has(e));
         if (have.size < 4) drop(left[Math.floor(Math.random() * left.length)], true, 0);
       },
-      recipe(id, n = 1) {
+      // One dish's worth.
+      recipe(id) {
         const got = [];
+        hey();
         for (const alt of RECIPES.find((r) => r.id === id).needs) got.push(alt.find((q) => !got.includes(q)));
-        for (let j = 0; j < n; j++) got.forEach((f, i) => drop(f, false, i + j * got.length));
+        for (const f of got) drop(f, false);
         dropped();
       },
-      only(f) { drop(f, false, 0); dropped(); },
+      only(f) { hey(); drop(f, false); dropped(); },
       // The next voice this device has, and what it sounds like. It is remembered.
       voice() {
         const all = voices(), now = bestVoice();

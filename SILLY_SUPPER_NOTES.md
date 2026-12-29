@@ -6,6 +6,56 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round six (2026-12-29) — for a child who presses every button thirty times
+
+He plays almost only with the debug panel and roars with laughter at the growing duck.
+The owner's list after watching round four. **This replaces anything below that disagrees
+with it.**
+
+**Keep** (the owner said so): tapping single foods off the shelves, which is good practice
+with the mouse; the different ways of cooking; the sheep jumping at a burp; the giant duck;
+the silly things; the look.
+
+- **The screen that went yellow** was the duck. In the shop it burped when it was full, in
+  the kitchen only when the floor was empty, so with food still coming it just grew: to 25
+  times its size in rounds four and five. Its tummy now stretches less the fuller it is
+  (`DUCK_HOLDS`), wherever it is: about 2.5 times its size at the most.
+- **A recipe button is one dish.** The 60 x buttons are gone. +8 / +30 / +100 add less the
+  more there is already (`ROOM`), at least 3. When there is enough on its way to the pot
+  (`POT_HOLDS`), the rest rains on the eaters while it cooks. Every press is seen at once:
+  a pop that climbs with quick presses, and they all look up or hop (`hey`).
+- **Sound.** The browser's voice cannot be turned up, so everything else came down. Sounds
+  at the same time share a budget (`share`, `BUDGET`), and all of them drop to `HUSH` while
+  the voice speaks.
+- **Not only burps.** Ordinary food takes turns: burp, hiccups, sneeze, rumbling tummy
+  (`TURNS`), `GAG_MS` apart. A tummy full of one thing does what that does: beans are a
+  rocket, ice cream shivers, popcorn pops, and the silly things do theirs (`nextGag`).
+- **One sets off the others** (`domino`, `startle`, `thump`): the burp makes the sheep jump,
+  hiccups are catching, a sneeze blows them aside and the cart along, they blow out whoever
+  is on fire, the smell goes down the table, and a landing makes everything bounce, which
+  drops food for the duck.
+- **Three more silly things**: umbrella (up they go), trumpet (everybody dances), star
+  (they glow, one after another, also in the dark at bedtime). **Not** the balloon, magnet
+  and glow stick suggested below: small children really do swallow those, and here
+  somebody would eat them for a laugh.
+- **Dinner is eaten up.** Food on the side and extra dinners could stay behind, because only
+  the first few got a turn. Now a turn is three or four bites (`CHEW_MS`), and what is left
+  after everybody's turn they finish together (`finish`).
+
+Measured in headless Chrome (real page, simulated clock, stand-in voice), 50 suppers with up
+to 200 presses in the shop, at home, while cooking and while eating: none stuck, none with
+food left, no "undefined", 73 to 174 s. Burps are about one in five of what comes out, at most 4 a
+supper; one minute of pressing +100 used to give 41. With +100 pressed 40 times, or silly things 60
+times, the effects while the voice speaks went from about -20 to -38 dBFS or lower (0.3 s
+RMS, 90th percentile). Also run on the real clock with real clicks, shelves included.
+**Not checked:** how loud their Windows voices are, how any of it sounds to an ear, a real
+phone.
+
+### Next: decide by watching
+
+- Too quiet now? `LOUD`, `HUSH`. Duck big enough to be funny? `DUCK_HOLDS`, `DUCK_FULL`.
+- Still too much with thirty presses? `ROOM`. Too many turns in a row? `GAG_MS`.
+
 ## Round five (2026-12-28) — piles that fall, and not always pancakes
 
 Asked for after the child took to playing almost only with the debug panel, adding silly
