@@ -6,6 +6,56 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round eight (2026-12-29) — said on time, and not everybody likes socks
+
+The family's list after a day with round seven. **This replaces anything below that
+disagrees with it.** Liked, so kept: the ways of cooking, the many foods, the heavy cart,
+the jiggling, counting and sums, the duck's brain freeze, and most of all food from the sky.
+
+- **The voice was behind the picture.** The noises started on time; what was said about them
+  waited in a queue, up to 4 s after dozens of quick taps, and lay over the noise, which made
+  that softer. Now a remark that cannot be made within `LATE_MS` is not made (`now`), a gag
+  is noise first and words after (`holdVoice`, `cue`), the next gag cuts off the last one
+  (`cutShort`), and with too much sounding at once the late notes are left out (`BUSY`,
+  `FULL`). It also talks faster when there is a lot to count, and a network voice that is
+  slow three times running is replaced (`tooSlow`).
+- **The pan that became a blender**: new food makes another dinner. It still does, but where
+  everybody can see it: the pan flies off, the blender lands, the food jumps over, and it is
+  said (`swapTo`). It waits until the tapping stops for a moment, and another dinner has to
+  be clearly better (`stay`).
+- **Dinner is told**: who eats what and what it is like (`TASTE`), and at the end everything
+  that is shared, plate by plate (`sharing`).
+- **Everything that was bought is somewhere.** With a big cart, food that found no place on a
+  plate used to vanish. It is now in one bowl in front, counted and eaten (`rest`). One extra
+  of a thing per dinner still goes on top (`extra`).
+- **Tastes.** Each silly thing is liked by one or two of them (`likes`), always the same ones.
+  The others pull a face, and in turn spit it across to one who does like it or gulp it down
+  (`verdict`). So half of it is happy, and it is never luck.
+- **More uh-oh** in the shop, for the buttons, at the pot and at the table (`odd`, `oddAgain`,
+  `oddIn`, `biteOdd`, `blech`, `gulped`).
+- **Gags** take about two thirds of the time. The trumpet is at the mouth, blows the others
+  back and ends at the wrong end; after a trumpet, rubber duck or soap every later bite toots,
+  squeaks or pops (`voice`). Up in the air they have legs, which kick.
+- **Food from the sky** (`rainBegins`): a cloud with a face, whoever sleeps wakes up, they look
+  up with open mouths and catch it in the air, what they catch is named, a rainbow, and good
+  night again. It breaks off whatever is being said, so it is said at the moment it starts,
+  and it can be done again as soon as they are asleep.
+- **Oven**: too many cookies were three trays with balls of plain dough round the door. There
+  are three racks now, and what does not fit comes out at the top of the door, looks like
+  what it is, and piles up in front (`drawBaked`, `spill`). The same for the other baked things.
+
+Measured in headless Chrome (simulated clock, stand-in voice): 87 suppers, up to 600 taps,
+none stuck, none with food left, 77 to 276 s. 4,000 random carts of 3 to 140: bought = used +
+on top + beside + bowl + silly every time, and what is said to be eaten adds up. Noises while
+the voice speaks at most about -32 dBFS (0.3 s RMS), as before; the high point of a gag, when
+nobody speaks, about -24 instead of -29. **Not checked:** how it sounds to an ear, their
+Windows voices, a slow PC, a real phone.
+
+### Next: decide by watching
+
+- Is the fun of a spat-out sock worth the longer dinner (a turn with one takes about 6 s)?
+- Counting a full cart into the pot still takes most of a minute. Several kinds at a time?
+
 ## Round seven (2026-12-29) — a pan, a blender and a cold bowl
 
 The owner likes that food is cooked in different ways, so not everything that is not baked

@@ -15,6 +15,7 @@
 //   face  -1..1  the way it faces
 
 const TAU = Math.PI * 2;
+const TONGUE = '#f2849a';
 const INK = '#2f2833', PALE = '#fffaf0', INSIDE = '#a34a57';
 const FLEECE = '#574d5e', EAR = '#4b4252', LEG = '#463d4d', FAR_LEG = '#38303f', WOOL = '#faf6ee', TAIL = '#efe8dc';
 const YOLK = '#ffd440', WING = '#f3ba28', BEAK = '#f4902f', BEAK_LOW = '#d9741f';
@@ -35,11 +36,18 @@ const jaw = (g, now) => Math.max(g.open, g.chew * (0.5 + 0.5 * Math.sin(now * 0.
 function eye(c, g, now, x, y, r, col, w = 2.4) {
   if (g.mood === 'yum') curve(c, x - r * 1.5, y + r * 0.6, x, y - r * 1.5, x + r * 1.5, y + r * 0.6, col, w);
   else if (g.mood === 'sleepy' || blinking(g, now)) curve(c, x - r * 1.4, y, x, y + r * 1.3, x + r * 1.4, y, col, w);
-  else if (g.mood === 'fire' || g.mood === 'stink') line(c, [[x - r * 1.2, y - r], [x + r * 1.1, y], [x - r * 1.2, y + r]], col, w);
+  else if (g.mood === 'fire' || g.mood === 'stink' || g.mood === 'yuck') line(c, [[x - r * 1.2, y - r], [x + r * 1.1, y], [x - r * 1.2, y + r]], col, w);
   else { c.fillStyle = col; dot(c, x, y, r * (g.mood === 'wow' ? 1.3 : 1)); }
 }
 const blush = (c, g, x, y, col) => { c.fillStyle = col; oval(c, x, y, 5 + g.chew * 1.5, 3.4 + g.chew * 1.5); };
 
+// mouth all crooked, tongue out as far as it goes
+function blech(c, now, x, y, s, col) {
+  line(c, [[x - 8 * s, y + 1], [x - 4 * s, y - 2], [x, y + 1], [x + 4 * s, y - 2], [x + 8 * s, y + 1]], col, 2.3);
+  const w = Math.sin(now * 0.03) * 1.6;
+  c.fillStyle = TONGUE; c.beginPath(); c.moveTo(x - 4.5 * s, y); c.bezierCurveTo(x - 6 * s + w, y + 17 * s, x + 7 * s + w, y + 17 * s, x + 4.5 * s, y); c.fill();
+  curve(c, x, y + 2, x + w * 0.4, y + 6 * s, x + w * 0.6, y + 9 * s, '#c9566c', 1.5);
+}
 // --- the two heads --------------------------------------------------------------
 function sheepHead(c, g, now) {
   const o = jaw(g, now), skin = g.tint || FLEECE;
@@ -47,12 +55,13 @@ function sheepHead(c, g, now) {
   puffs(c, WOOL, [[-4, -9, 12], [9, -14, 11]]);
   c.fillStyle = g.tint || EAR; oval(c, -4, 6 + Math.abs(g.lag) * 2, 6, 11, 0.55 + g.lag * 0.5 + (g.mood === 'sleepy' ? 0.2 : 0));
   eye(c, g, now, 19, 3, 3.3, PALE); blush(c, g, 13, 13, 'rgba(240,140,150,0.5)');
-  if (o > 0.08) { c.fillStyle = INSIDE; oval(c, 24.5, 16 + o * 2, 3 + o * 3.6, 1.4 + o * 5, 0.1); } else if (g.mood === 'stink') line(c, [[19, 18], [22, 16], [25, 18], [28, 16]], PALE, 2.1);
+  if (g.mood === 'yuck') blech(c, now, 24, 17, 0.95, PALE); else if (o > 0.08) { c.fillStyle = INSIDE; oval(c, 24.5, 16 + o * 2, 3 + o * 3.6, 1.4 + o * 5, 0.1); } else if (g.mood === 'stink') line(c, [[19, 18], [22, 16], [25, 18], [28, 16]], PALE, 2.1);
   else curve(c, 20, 16, 24.5, 20, 29, 15.5, PALE, 2.1);
 }
 function duckHead(c, g, now) {
   const o = jaw(g, now);
   curve(c, 4, -19, 4 + g.lag * 6, -27, 10 + g.lag * 8, -29, YOLK, 5);
+  if (g.mood === 'yuck') { const w = Math.sin(now * 0.03) * 2; c.fillStyle = TONGUE; c.beginPath(); c.moveTo(30, 8); c.bezierCurveTo(30 + w, 32, 46 + w, 34, 44, 8); c.fill(); }
   c.fillStyle = BEAK_LOW; oval(c, 35, 9 + o * 6, 9, 4, 0.1 + o * 0.45);
   c.fillStyle = BEAK; oval(c, 37, 5 - o * 3, 12, 5.4, -o * 0.3);
   c.fillStyle = g.tint || YOLK; oval(c, 7, 5, 25, 24.5);
@@ -70,15 +79,24 @@ function duckBody(c, f, flap, neck) {
 }
 
 // --- at the table ----------------------------------------------------------------
-const leaning = (c, g, y, a, f) => { c.save(); c.translate(0, y); c.rotate(g.lean * a); c.translate(0, -y); f(); c.restore(); };
+const leaning = (c, g, y, a, f) => { c.save(); c.translate(0, y); c.rotate(g.lean * a - (g.gaze || 0) * a * 1.7); c.translate(0, -y); f(); c.restore(); };
+// Legs are behind the table as long as they sit. Up in the air they can be seen, and
+// kick. x: where, along the body.
+const dangling = (c, now, x, y, long, phase, col, w) => {
+  const a = Math.sin(now * 0.016 + phase) * 9;
+  curve(c, x, y, x - a * 0.4, y + long * 0.55, x + a, y + long, col, w);
+  return [x + a, y + long];
+};
 const EATERS = {
   sheep(c, g, now) {
     const f = belly(g), k = 0.65 + 0.35 * f;
+    if (g.air) for (const [x, p, col] of [[-22, 2, FAR_LEG], [18, 4.4, FAR_LEG], [-34, 0, LEG], [6, 3, LEG]]) dangling(c, now, x * f, 78, 34, p, col, 10);
     puffs(c, WOOL, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5, y, r * k]));
     c.fillStyle = TAIL; dot(c, -50 * f, 52, 8);
     leaning(c, g, 36, 0.25, () => sheepHead(c, g, now));
   },
   duck(c, g, now) {
+    if (g.air) for (const p of [Math.PI, 0]) { const [x, y] = dangling(c, now, p ? 6 : -10, 80, 30, p, BEAK, 7); line(c, [[x, y], [x + 14, y + 3]], BEAK, 7); }
     duckBody(c, belly(g), g.open * 0.8 + Math.abs(g.lag) * 0.5, g.lean * 6);
     c.translate(0, -neckUp(belly(g)));
     leaning(c, g, 36, 0.25, () => duckHead(c, g, now));
@@ -92,7 +110,7 @@ const EATERS = {
     leaning(c, g, 50, 0.13, () => {
       eye(c, g, now, 5.5, 25, 3.2, INK, 2.3); eye(c, g, now, 17.5, 25, 3.2, INK, 2.3);
       blush(c, g, -0.5, 32.5, 'rgba(240,120,110,0.42)'); blush(c, g, 22.5, 32.5, 'rgba(240,120,110,0.42)');
-      if (o > 0.08) { c.fillStyle = '#93404b'; oval(c, 11.6, 35 + o * 3.5, 3 + o * 4.5, 1.5 + o * 6.5); } else if (g.mood === 'stink') line(c, [[6, 35], [9, 33], [12, 35], [15, 33], [18, 35]], INK, 2.2);
+      if (g.mood === 'yuck') blech(c, now, 11.6, 35, 0.95, INK); else if (o > 0.08) { c.fillStyle = '#93404b'; oval(c, 11.6, 35 + o * 3.5, 3 + o * 4.5, 1.5 + o * 6.5); } else if (g.mood === 'stink') line(c, [[6, 35], [9, 33], [12, 35], [15, 33], [18, 35]], INK, 2.2);
       else curve(c, 7.6, 33, 11.6, 37, 15.6, 33, INK, 2.2);
       // the cap is a hat that is always a moment behind
       c.save(); c.translate(0, 9); c.rotate(-0.13);
