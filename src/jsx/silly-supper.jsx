@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
-import { drawDuckOnFoot, drawEater, drawSheepPushing, isEater } from './silly-supper-art.js';
+import { drawDuckOnFoot, drawEater, drawSheepPushing, headLift, isEater } from './silly-supper-art.js';
 
 const { Engine, Bodies, Body, Composite } = Matter;
 
@@ -97,7 +97,7 @@ const NAMES_WAIT = 2;            // names waiting to be read out while shopping.
 // A line lasts until the voice says it has ended, within these limits. With no
 // voice it is on the screen for the shorter one.
 const lineMin = (text) => 500 + 45 * text.length;
-const lineMax = (text) => 2500 + 130 * text.length;
+const lineMax = (text) => 2000 + 95 * text.length;
 // The voice cannot be made any louder than it is, so the sound effects have to be softer.
 const LOUD = 2;                  // all the sound effects, before the limiter
 const HUSH = 0.3;                // what is left of them while somebody is talking
@@ -105,6 +105,8 @@ const BUDGET = 0.22;             // sounds at the same time share about this muc
 const BUSY = 12;                 // with so many sounding, the later notes of a sound are left out,
 const FULL = 26;                 // and with so many, all of it
 const LATE_MS = 900;             // a remark on something that has just happened is not made later than this
+const STILL_MS = 500;            // nothing has moved for this long: what is still waiting to be said is old
+const GAP_MS = 700;              // no frame for this long: the tab was away, or the device could not keep up
 const VOICE_SLOW_MS = 1100;      // a voice that takes this long to start, three times running, is replaced
 
 // The kitchen
@@ -572,7 +574,8 @@ function unlockAudio() {
 // A hundred plops are not a hundred times as loud as one: whatever sounds together
 // shares the room, and what could not be heard any more is not played.
 let boost = 1;                   // for what is meant to be heard: the high point of a gag
-function loudly(f, q = 1.6) { boost = q; f(); boost = 1; }
+function loudly(f, q = 1.6) { const was = boost; boost = was ? q : 0; f(); boost = was; }
+function silently(f) { const was = boost; boost = 0; f(); boost = was; }
 let later = [];                  // the notes that are still to come: [when, node]
 // The next gag does not wait for the end of the last one, and does not mix with it.
 function cutShort() {
@@ -580,11 +583,13 @@ function cutShort() {
   for (const [t, g] of later) if (t > actx.currentTime + 0.03) g.disconnect();
   later = []; playing = playing.filter((q) => q[0] <= actx.currentTime + 0.03);
 }
+let choked = 0;                  // until when the sound has to be kept thin, because it fell behind
 function share(t0, dur, vol0) {
+  if (!boost) return 0;
   const now = actx.currentTime, vol = vol0 * boost;
   playing = playing.filter((q) => q[1] > now);
   // behind already: rather nothing than something late
-  if (playing.length > (t0 > now + 0.15 && boost === 1 ? BUSY : FULL)) return 0;
+  if (playing.length > (now < choked ? 5 : t0 > now + 0.15 && boost === 1 ? BUSY : FULL)) return 0;
   let sum = 0;
   for (const [a, b, v] of playing) if (a < t0 + dur * 0.5 && b > t0) sum += v;
   const v = vol / (1 + sum / (BUDGET * boost));
@@ -1030,15 +1035,20 @@ const partLeft = (left, k) => (k in left ? left[k] : 1);
 
 // left: { main, and each food that is not part of it: 0..1 }. sideX: where the
 // two plates beside it stand. d.held: a piece on its way to a mouth, so no plate.
+let nod = { tag: null, at: 0 };
+// three hops, on its plate
+const nods = (tag, now) => { const t = now - nod.at; return nod.tag === tag && t < 1800 ? Math.abs(Math.sin((t / 600) * Math.PI)) * (1 - t / 2400) : 0; };
 function drawDish(c, d, left, now, sideX = [-146, 146]) {
   for (const side of [0, 1]) {
     if (d.more[side]) {
-      c.save(); c.translate(sideX[side], 0); c.scale(BESIDE, BESIDE); drawDish(c, d.more[side], { main: partLeft(left, 'more' + side) }, now); c.restore();
+      const q = nods('more', now - side * 150);
+      c.save(); c.translate(sideX[side], -q * 26); c.scale(BESIDE * (1 + q * 0.16), BESIDE * (1 + q * 0.16)); drawDish(c, d.more[side], { main: partLeft(left, 'more' + side) }, now); c.restore();
       continue;
     }
     const on = d.more.length ? d.sides : d.sides.filter((_, i) => i % 2 === side);
     if (!on.length) continue;
-    const x0 = sideX[side];
+    const x0 = sideX[side], q0 = nods('sides', now - side * 150);
+    c.save(); c.translate(x0, -q0 * 18); c.scale(1 + q0 * 0.2, 1 + q0 * 0.2); c.translate(-x0, 0);
     c.fillStyle = 'rgba(40,20,40,0.18)'; oval(c, x0, 0, 46, 7);
     c.fillStyle = '#ffffff'; oval(c, x0, -6, 44, 10); c.fillStyle = '#dfe7f0'; oval(c, x0, -7, 33, 6);
     // a little heap of each
@@ -1050,14 +1060,17 @@ function drawDish(c, d, left, now, sideX = [-146, 146]) {
         drawServed(c, k, x + (at - (of - 1) / 2) * 24 * s, -25 + (0.92 - s) * 22 - row * 26 * s, 0, s);
       }
     });
+    c.restore();
   }
   const crumbs = () => {
     // the bowl with whatever found no other place, in front
-    const n = inAll(d.rest), here = Math.min(14, Math.ceil(n * partLeft(left, 'rest') - 1e-6)), x0 = clamp(sideX[0] / 146, -1, 1) * 88, kinds = d.rest.length;
+    const n = inAll(d.rest), here = Math.min(14, Math.ceil(n * partLeft(left, 'rest') - 1e-6)), x0 = clamp(sideX[0] / 146, -1, 1) * 88, kinds = d.rest.length, q0 = nods('rest', now);
+    c.save(); c.translate(x0, -q0 * 18); c.scale(1 + q0 * 0.2, 1 + q0 * 0.2); c.translate(-x0, 0);
     c.fillStyle = 'rgba(40,20,40,0.18)'; oval(c, x0, 6, 50, 7); c.fillStyle = '#c98f3c'; oval(c, x0, -24, 50, 11);
     for (let i = here - 1; i >= 0; i--) { const row = i < 6 ? 0 : i < 11 ? 1 : 2, at = i - [0, 6, 11][row], of = Math.min([6, 5, 3][row], here - [0, 6, 11][row]); drawServed(c, d.rest[i % kinds].k, x0 + (at - (of - 1) / 2) * 15, -28 - row * 14 - (at % 2) * 3, Math.sin(i * 4) * 0.4, 0.55); }
     c.fillStyle = '#f0b84e'; c.beginPath(); c.moveTo(x0 - 50, -24); c.bezierCurveTo(x0 - 44, 16, x0 + 44, 16, x0 + 50, -24); c.ellipse(x0, -24, 50, 11, 0, 0, Math.PI); c.fill();
     c.fillStyle = '#fff3d6'; for (const x of [-26, 0, 26]) dot(c, x0 + x, -4 - Math.abs(x) * 0.1, 4);
+    c.restore();
   };
   const main = partLeft(left, 'main');
   const N = d.n > 1 ? Math.ceil(d.n * main - 1e-6) : main > 0 ? 1 : 0;   // how many are left
@@ -1462,7 +1475,7 @@ export default function SillySupper() {
       bake: false, how: 'pot', jumps: [], sides: [0, 0], thrown: [], threw: -1e9, flipAt: 0, jerk: 0, whirr: 0, pop: 0, tapped: -1e9, quick: 0, sink: 0, slip: 0, floor: [], snack: null, door: 0, trayAt: 0, bounce: 0, shut: false,
       left: {}, seen: {}, built: 0, tall: false, burped: false, finished: false,
       z: 1, cx: VW / 2, cy: VH / 2,
-      spilt: 0, rainbowTill: 0, low: false, tell: false, cues: [], hold: 0, slow: 0, sours: 0, spits: [], shares: null, swap: null, replan: 0, replanFrom: 0, shower: null, cloud: 0, rainbow: 0, dark: 0, caught: [], quietAt: 0, chat: 0,
+      spilt: 0, movedAt: 0, rainbowTill: 0, low: false, tell: false, cues: [], hold: 0, slow: 0, sours: 0, spits: [], shares: null, swap: null, replan: 0, replanFrom: 0, shower: null, cloud: 0, rainbow: 0, dark: 0, caught: [], quietAt: 0, chat: 0,
       lines: [], line: null, voiced: false, lastPick: 0, suppers: 0, log: [], rescued: 0, heard: [], pressed: -1e9, presses: 0,
     };
     let nextId = 1;
@@ -1474,13 +1487,29 @@ export default function SillySupper() {
     //   count: the number on the screen goes up as each one lands.
     //   now: a remark on what just happened. If it cannot be made soon it is not made.
     //   cut: breaks off whatever is being said.
-    function say(text, type = 'line', num = null) {
+    //   keep: is said even if nothing moves and the scene has changed: the names of the
+    //   dinners, good night. (So is count.) Everything else is dropped by then.
+    //   tag: which plate it is about, which nods while it is named.
+    function say(text, type = 'line', num = null, tag = null) {
       if (type === 'soft' && talking()) return;
       if (type === 'cut') { S.lines = []; S.line = null; }
       if (type === 'plan') S.lines = S.lines.filter((q) => q.type !== 'plan');
-      S.lines.push({ text, type, num, at: S.t });
+      S.lines.push({ text, type, num, tag, at: S.t });
       const waiting = S.lines.filter((q) => q.type === 'name');
       if (waiting.length > NAMES_WAIT) S.lines.splice(S.lines.indexOf(waiting[0]), 1);
+    }
+    const KEEP = new Set(['count', 'keep']);
+    // Is anything going on that somebody could be talking about?
+    const moving = () => !!(S.gag || S.hops.length || S.queue.length || S.swap || S.gulps.length || S.spits.length || S.thrown.length || S.floor.length || S.soon.length
+      || S.bites.some((b) => b.q < 1) || S.loose.some((f) => f.body.speed > 1.2) || S.guests.some((g) => g.y < SEATS.y || g.does));
+    // Out with everything that waits, and with the notes still to come.
+    function forget() { S.lines = S.lines.filter((q) => KEEP.has(q.type)); cutShort(); }
+    // After a gap: nothing that belonged to the time before it is said or heard any more.
+    function caughtUp() {
+      forget();
+      const l = S.line;
+      if (l && !KEEP.has(l.type)) { l.ended = true; l.at = -1e9; try { window.speechSynthesis.cancel(); } catch (e) { /* no voice */ } }
+      S.hold = 0;
     }
     const talking = () => S.line !== null || S.lines.length > 0 || S.cues.length > 0;
     // What has to wait for the voice to finish: the noise comes after the words, not
@@ -1492,17 +1521,22 @@ export default function SillySupper() {
       if (l) {
         const age = now - l.at;
         if (!l.ended && !l.started && age > VOICE_LATE_MS && nextVoice(l)) return;
+        // still not begun, and what it is about is over
+        if (!l.ended && l.started === false && age > 2 * LATE_MS && !KEEP.has(l.type) && now - S.movedAt > STILL_MS) { l.ended = true; l.at = -1e9; try { window.speechSynthesis.cancel(); } catch (e) { /* no voice */ } return; }
         if (age < lineMin(l.text) || (!l.ended && age < lineMax(l.text))) return;
         if (l.type === 'count' && S.hops.length) return; // still counting them in
         S.line = null; S.quietAt = now; S.wordMs = now - S.wordAt + 700;
       }
-      S.lines = S.lines.filter((q) => q.type !== 'now' || now - q.at < LATE_MS);
+      if (moving()) S.movedAt = now;
+      const still = now - S.movedAt > STILL_MS;
+      S.lines = S.lines.filter((q) => KEEP.has(q.type) || now - q.at < (q.type === 'now' ? LATE_MS : still ? 2 * LATE_MS : 5000));
       if (now < S.hold) return;
       if (S.lines.length) speak(S.lines.shift(), now);
       else if (S.cues.length && now >= S.cues[0].at) S.cues.shift().f(now);
     }
-    function speak({ text, num, type }, now) {
-      const l = { text, num, type, at: now, ended: true };
+    function speak({ text, num, type, tag }, now) {
+      const l = { text, num, type, tag, at: now, ended: true };
+      if (tag) { nod = { tag, at: now }; pop(0.9); }
       const unfinished = S.line && !S.line.ended;
       S.line = l;
       S.word = text; S.low = !!S.shower; S.num = type === 'count' ? S.landed || null : num; S.wordAt = now; S.wordMs = Infinity;
@@ -1554,6 +1588,8 @@ export default function SillySupper() {
       if (S.puffs.length < 360) S.puffs.push({ x, y, vx, vy, c, r, grow, fade, g, life: 1 });
     }
     function setPhase(p, now) {
+      // what was still to be said about the last scene is not said in this one
+      if (p !== S.phase) forget();
       S.phase = p; S.since = now; S.log.push([p, Math.round(now)]);
       if (S.log.length > 200) S.log.shift();
     }
@@ -1752,7 +1788,7 @@ export default function SillySupper() {
     // a burp makes the sheep jump, hiccups are catching, whoever lands makes everybody
     // bounce. What comes out is what went in, if there was enough of it (OUT, and the
     // silly things). Ordinary food takes turns: burp, hiccups, sneeze, rumbling tummy.
-    function after(ms, f) { const q = boost; S.soon.push({ at: S.t + ms, f: () => loudly(f, q) }); }
+    function after(ms, f) { const q = boost || 1; S.soon.push({ at: S.t + ms, f: () => loudly(f, q) }); }
     function nextGag(tummy = {}) {
       const all = Object.values(tummy).reduce((a, b) => a + b, 0);
       const k = Object.keys(tummy).filter((q) => OUT[q] || FOODS[q].silly).sort((a, b) => tummy[b] - tummy[a])[0];
@@ -1968,6 +2004,7 @@ export default function SillySupper() {
       until: 0, does: null, look: -1, lookY: 0, id: nextId++,
       ate: 0, tummy: {}, glow: false, fuse: false, voice: null, said: 0, blow: -1e9, gaze: 0, hat: null, splat: null, up: false, open: 0, chew: 0, lean: 0, face: -1, sq: 0, sqv: 0, lag: 0, lagv: 0, bang: 0, chewT: 0, after: null, big: 1,
     });
+    const mouthY = (g) => g.y - headLift(g)[1];
     const seat = (i, n) => lerp(SEATS.l, SEATS.r, (i + 0.5) / n);
     // everybody moves up to make room for a dinner that they could not see over
     const seatNow = (i, n) => (S.tall ? seat(i + 1, n + 1) : seat(i, n));
@@ -2038,11 +2075,13 @@ export default function SillySupper() {
         // what the duck got made it something else after all
         if (S.how !== S.dish.how) { swapTo(S.dish, now); return; }
         setHow(S.dish);
-        if (S.spare.length) { S.came = true; S.queue = S.spare; S.spare = []; rainBegins(now); }
-        if (S.bake) { setPhase('mix', now); say(phrase(S.dish.r.whole ? 'toss' : 'mix'), 'now'); return; }
+        const wet = S.spare.length > 0;
+        if (wet) { S.came = true; S.queue = S.spare; S.spare = []; }
+        if (S.bake) { setPhase('mix', now); if (wet) rainBegins(now); say(phrase(S.dish.r.whole ? 'toss' : 'mix'), 'now'); return; }
         if (S.how === 'pot') S.lid = { x: POT.x, y: -60, vy: 0, vx: 0, a: 0, on: false };
         else { layOut(S.dish); S.flipAt = now + 700; S.whirr = 0; S.pop = 0; S.threw = now; }
         setPhase('cook', now);
+        if (wet) rainBegins(now);
         say(phrase({ pot: 'stir', pan: 'fry', blender: 'blend', bowl: 'tossing' }[S.how]), 'now');
       }
     }
@@ -2081,7 +2120,8 @@ export default function SillySupper() {
       const asleep = S.phase === 'rest', late = asleep || S.finished;
       S.shower = { at: now, n: 0, kinds: {}, named: 0 };
       // (nothing else is worth finishing the sentence for)
-      say(phrase(asleep ? 'wake' : 'rain'), late ? 'cut' : 'now');
+      S.shower.line = phrase(asleep ? 'wake' : 'rain');
+      say(S.shower.line, late ? 'cut' : 'now');
       if (!late) return;
       cutShort(); S.cues = [];
       loudly(() => { noise(240, 0.7, 0.3); slide(false, 0.5); });
@@ -2095,6 +2135,8 @@ export default function SillySupper() {
       if (!w) return;
       // something is worth saying whenever nobody is talking
       const free = !talking() && now > S.hold && (S.finished || now - S.quietAt > 600);
+      // (somebody was talking when it began)
+      if (free && wet && !S.heard.slice(-8).includes(w.line)) { say(w.line, 'now'); return; }
       if (free && wet && w.n > 5 && w.named < 1) {
         const k = Object.keys(w.kinds).sort((a, b) => w.kinds[b] - w.kinds[a])[0];
         if (k) { w.named++; say(phrase('raining', { p: several(k) }), 'now'); return; }
@@ -2107,7 +2149,7 @@ export default function SillySupper() {
       if (wet || S.extra || talking()) return;
       S.shower = null; S.caught = [];
       if (w.n > 7) { S.rainbowTill = now + 5200; loudly(twinkle, 1.3); }
-      if (S.phase === 'rest') { S.since = now - REST_MS + 5200; say(phrase('nightAgain')); lullaby(); }
+      if (S.phase === 'rest') { S.since = now - REST_MS + 5200; say(phrase('nightAgain'), 'keep'); lullaby(); }
     }
 
     // Food for a dinner that is already on the table: it rains on them, bounces off
@@ -2115,7 +2157,7 @@ export default function SillySupper() {
     function rainOnTable(now) {
       pour(now);
       raining(now);
-      S.guests.slice(0, 3).forEach((g, i) => Body.setPosition(heads[i], { x: g.x - CART_DX, y: g.from || (S.snack && g.kind === 'duck') ? 2000 : g.y }));
+      S.guests.slice(0, 3).forEach((g, i) => Body.setPosition(heads[i], { x: g.x - CART_DX, y: g.from || (S.snack && g.kind === 'duck') ? 2000 : mouthY(g) }));
       for (const f of S.loose) {
         const b = f.body;
         if (!f.landed && ((now - f.at > 350 && b.speed < 4) || now - f.at > 4000)) { f.landed = true; softThud(now); }
@@ -2125,7 +2167,7 @@ export default function SillySupper() {
       const lots = S.loose.length + S.queue.length;
       if (lots) for (const g of S.guests) {
         if (g.from || (S.snack && g.kind === 'duck') || now < (g.gobbleAt || 0) || S.bites.some((b) => b.g === g && b.q < 1)) continue;
-        const near = S.loose.filter((f) => f.landed || (now - f.at > 120 && Math.hypot(f.body.position.x + CART_DX - g.x, f.body.position.y - g.y + 6) < 66)).sort((a, b) => Math.abs(a.body.position.x + CART_DX - g.x) - Math.abs(b.body.position.x + CART_DX - g.x));
+        const near = S.loose.filter((f) => f.landed || (now - f.at > 120 && Math.hypot(f.body.position.x + CART_DX - g.x, f.body.position.y - mouthY(g) + 6) < 66)).sort((a, b) => Math.abs(a.body.position.x + CART_DX - g.x) - Math.abs(b.body.position.x + CART_DX - g.x));
         if (!near.length) continue;
         g.gobbleAt = now + GOBBLE_MS * rand(0.8, 1.2);
         for (const f of near.slice(0, Math.ceil(near.length / GOBBLE))) {
@@ -2152,7 +2194,7 @@ export default function SillySupper() {
       // so much in there that some of it has to come out again
       const full = S.guests.find((g) => g.ate > 26 && g.y === SEATS.y);
       if (full && !S.snack && now - S.gagAt > GAG_MS && (!S.line || S.line.ended || now - S.gagAt > GAG_MS * 1.7)) tableGag(full, nextGag(full.tummy), full.ate / (full.ate + 40), now);
-      if (S.extra && !lots && !S.gulps.length && !talking() && now - S.gulpAt > 350) { say(phrase('rained', { n: toWords(S.extra) })); S.extra = 0; S.caught = []; }
+      if (S.extra && !lots && !S.gulps.length && !talking() && now - S.gulpAt > 350) { say(phrase('rained', { n: toWords(S.extra) }), 'keep'); S.extra = 0; S.caught = []; }
     }
     const tableClear = (now) => !S.shower && !S.loose.length && !S.queue.length && !S.gulps.length && !S.extra && now - S.gulpAt > 1500;
 
@@ -2264,7 +2306,7 @@ export default function SillySupper() {
       if (!free.length || now - S.threw < 1100 || !S.jumps.length) return;
       S.threw = now;
       const g = free[Math.floor(Math.random() * free.length)], j = S.jumps[Math.floor(Math.random() * S.jumps.length)], T = 58;
-      const x = VESSEL[S.how].x, y = VESSEL[S.how].rim - 30, ty = g.y - (g.kind === 'mushroom' ? 44 : 26);
+      const x = VESSEL[S.how].x, y = VESSEL[S.how].rim - 30, ty = mouthY(g) - (g.kind === 'mushroom' ? 44 : 26);
       S.thrown.push({ g, fry: j.fry, kind: j.kind, x, y, vx: (g.x - x) / T, vy: (ty - y) / T - 0.25 * T, left: T, a: 0 });
       whoosh();
     }
@@ -2364,7 +2406,7 @@ export default function SillySupper() {
       }
       if (S.phase === 'count' && now >= S.countAt && !talking()) {
         S.count--; S.countAt = now + COUNT_MS;
-        if (S.count > 0) { say(cap(toWords(S.count)) + '!', 'line', S.count); beat(9 + S.count, now); tone('triangle', 330 + (3 - S.count) * 90, 330 + (3 - S.count) * 90, 0.2, 0.12); } else reveal(now);
+        if (S.count > 0) { say(cap(toWords(S.count)) + '!', 'keep', S.count); beat(9 + S.count, now); tone('triangle', 330 + (3 - S.count) * 90, 330 + (3 - S.count) * 90, 0.2, 0.12); } else reveal(now);
       }
     }
     // White, unless there is something in there that should not be.
@@ -2621,10 +2663,10 @@ export default function SillySupper() {
         }
         if (!S.named && t > 900 + grow) {
           S.named = true; tada();
-          say(phrase(isBig(d) ? 'readyMany' : d.odds.length ? 'readyOdd' : 'ready', { d: d.name }));
-          if (d.more.length) say(phrase('andMore', { a: listed(d.more.map((q) => q.name)) }));
-          if (d.sides.length) say(phrase('sides', { a: listed(d.sides.map((q) => some(q.k, q.n))) }));
-          if (d.rest.length) say(phrase('rest', { a: restOf(d.rest) }));
+          say(phrase(isBig(d) ? 'readyMany' : d.odds.length ? 'readyOdd' : 'ready', { d: d.name }), 'keep');
+          if (d.more.length) say(phrase('andMore', { a: listed(d.more.map((q) => q.name)) }), 'keep', null, 'more');
+          if (d.sides.length) say(phrase('sides', { a: listed(d.sides.map((q) => some(q.k, q.n))) }), 'keep', null, 'sides');
+          if (d.rest.length) say(phrase('rest', { a: restOf(d.rest) }), 'keep', null, 'rest');
         }
         if (S.leave === null && S.named && t > REVEAL_MS + grow && !talking()) { S.leave = now; S.tall = dishTall(d) > 150; }
         if (S.leave !== null && now - S.leave > 800) { setPhase('eat', now); S.biteAt = now + 300; }
@@ -2637,7 +2679,7 @@ export default function SillySupper() {
             if (q > 0.1) { S.biteAt = now + 1900; tableGag(g, nextGag(), q, now, true); }
           } else {
             setPhase('rest', now); S.bites = [];
-            say(phrase(isBig(d) ? 'nightMany' : 'night')); S.suppers++; lullaby();
+            say(phrase(isBig(d) ? 'nightMany' : 'night'), 'keep'); S.suppers++; lullaby();
             for (const q of [d, ...d.more]) if (q.id) S.had = [...S.had.filter((id) => id !== q.id), q.id].slice(-HAD);
           }
         }
@@ -2658,7 +2700,7 @@ export default function SillySupper() {
 
     function step(now) {
       S.t = now;
-      for (const q of S.soon.filter((o) => now >= o.at)) { S.soon.splice(S.soon.indexOf(q), 1); q.f(now); }
+      for (const q of S.soon.filter((o) => now >= o.at)) { S.soon.splice(S.soon.indexOf(q), 1); if (now - q.at > 400) silently(() => q.f(now)); else q.f(now); }
       if (S.gag) gagStep(now);
       if (S.phase === 'shop') shop(now);
       else {
@@ -2896,7 +2938,7 @@ export default function SillySupper() {
       drawTableAndGuests(now);
       if (atTable()) {
         drawLoose();
-        for (const u of S.gulps) { const q = ease(u.q); drawFood(ctx, u.kind, lerp(u.x, u.g.x + u.g.face * 20, q), lerp(u.y, u.g.y + 14, q) - Math.sin(q * Math.PI) * 26, u.a, 1 - q * 0.6); }
+        for (const u of S.gulps) { const q = ease(u.q); drawFood(ctx, u.kind, lerp(u.x, u.g.x + u.g.face * 20, q), lerp(u.y, mouthY(u.g) + 14, q) - Math.sin(q * Math.PI) * 26, u.a, 1 - q * 0.6); }
       }
       if (S.cloud > 0.02) drawCloud(now);
       drawTray(now);
@@ -3176,7 +3218,9 @@ export default function SillySupper() {
         ctx.save();
         ctx.translate(g.x, g.y); ctx.scale(s * g.grown, s * g.grown);
         ctx.rotate(Math.sin(now * 0.0016 + g.id) * 0.05 + (g.does === 'stink' ? Math.sin(now * 0.01) * 0.12 : 0));
-        drawGuest(ctx, g, now); drawHat(g);
+        drawGuest(ctx, g, now);
+        { const [hx, hy] = headLift(g); ctx.translate(hx * g.face, -hy); }
+        drawHat(g);
         if (now - g.blow < 700 || (g.does === 'music' && now < g.until)) { ctx.save(); ctx.scale(g.face < 0 ? -1 : 1, 1); const q = Math.max(0, 1 - (now - g.blow) / 300); drawFood(ctx, 'trumpet', 44 - (g.kind === 'mushroom' ? 10 : 0), (g.kind === 'mushroom' ? 34 : 14) - q * 4, -0.1 - q * 0.14, 1.15 * (1 + q * 0.4)); ctx.restore(); }
         if (g.up) drawFood(ctx, 'umbrella', g.kind === 'mushroom' ? 34 * g.face : 30 * g.face, g.kind === 'mushroom' ? -6 : -34, Math.sin(now * 0.006) * 0.12, 1.9);
         ctx.restore();
@@ -3204,14 +3248,14 @@ export default function SillySupper() {
           const at = b.t.d ? S.dish.more.indexOf(b.t.d) : side >= 0 && S.dish.more.length ? 1 : side;
           const crumb = b.t.rest, tall = side >= 0 || crumb ? 20 : foodTall(dish, b.t.d ? 1 : partLeft(S.seen, 'main')) * p.s * (b.t.d ? BESIDE : 1);
           const mouth = b.g.kind === 'mushroom' ? b.g.face * 10 : b.g.face * 26;
-          const x = lerp(p.x + (crumb ? clamp(p.sideX[0] / 146, -1, 1) * 88 * p.s : at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x + mouth, q), y = lerp(p.y - Math.min(tall, 300), b.g.y + 16, q) - Math.sin(q * Math.PI) * 34;
+          const x = lerp(p.x + (crumb ? clamp(p.sideX[0] / 146, -1, 1) * 88 * p.s : at < 0 ? 0 : p.sideX[at % 2] * p.s), b.g.x + mouth, q), y = lerp(p.y - Math.min(tall, 300), mouthY(b.g) + 16, q) - Math.sin(q * Math.PI) * 34;
           // it is going in: smaller all the way
           if (food) for (let i = Math.min(7, n) - 1; i >= 0; i--) drawServed(ctx, food, x + Math.sin(i * 2.4) * i * 5 * (1 - q), y - Math.cos(i * 2.4) * i * 5 * (1 - q), FOODS[food].silly ? q * 6 : 0, 1.05 - q * 0.65);
           else if (dish.type === 'soup') drawServed(ctx, dish.tops[0], x, y, 0, 1.05 - q * 0.65); // a spoonful, not the bowl
           else { ctx.save(); const f = 0.36 - q * 0.2, held = { ...dish, n: Math.min(8, n), sides: [], odds: [], more: [], rest: [], held: true }; ctx.translate(x, y + dishTall(held) * f * 0.5); ctx.scale(f, f); drawDish(ctx, held, {}, now); ctx.restore(); }
         }
       }
-      for (const u of S.spits) if (now > u.at) { const q = clamp((now - u.at) / SPIT_MS, 0, 1); drawFood(ctx, u.k, lerp(u.from.x + u.from.face * 26, u.to.x + u.to.face * 14, q), lerp(u.from.y + 14, u.to.y + 12, q) - Math.sin(q * Math.PI) * 78, u.a, 1.05 - q * q * 0.5); }
+      for (const u of S.spits) if (now > u.at) { const q = clamp((now - u.at) / SPIT_MS, 0, 1); drawFood(ctx, u.k, lerp(u.from.x + u.from.face * 26, u.to.x + u.to.face * 14, q), lerp(mouthY(u.from) + 14, mouthY(u.to) + 12, q) - Math.sin(q * Math.PI) * 78, u.a, 1.05 - q * q * 0.5); }
       for (const g of S.guests) if (g.from) one(g);
     }
 
@@ -3309,6 +3353,7 @@ export default function SillySupper() {
     }
     const swallow = (e) => e.preventDefault();
     const onHide = () => {
+      caughtUp();
       if (!actx) return;
       if (document.hidden) actx.suspend(); else actx.resume();
     };
@@ -3335,10 +3380,17 @@ export default function SillySupper() {
     ro.observe(wrap);
 
     // --- loop: fixed physics step ------------------------------------------
-    let raf = 0, acc = 0, last = performance.now();
+    let raf = 0, acc = 0, last = performance.now(), heardAt = 0, lagWas = 0;
     function frame(now) {
       raf = requestAnimationFrame(frame);
+      if (now - last > GAP_MS) caughtUp();
       acc += clamp(now - last, 0, 120);
+      // The sound has a clock of its own. If that loses time, there is too much of it.
+      if (actx && now - heardAt > 500) {
+        const lag = now / 1000 - actx.currentTime;
+        if (heardAt && now - heardAt < 900 && lag - lagWas > 0.12 && actx.state === 'running') { choked = actx.currentTime + 4; cutShort(); }
+        lagWas = lag; heardAt = now;
+      }
       last = now;
       let guard = 0;
       while (acc >= 16.666 && guard++ < 8) { step(now); acc -= 16.666; }

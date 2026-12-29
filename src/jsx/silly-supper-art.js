@@ -69,10 +69,12 @@ function duckHead(c, g, now) {
 }
 // f: how fat, about the seat. The neck stays as wide as it was, and goes with the head:
 // up by neckUp(f), and forward by neck.
-const neckUp = (f) => (f - 1) * 24;
-function duckBody(c, f, flap, neck) {
+// tall: how much of it goes up. chest: how much of it goes to the front.
+const neckUp = (f, tall = 0.35) => (f - 1) * 70 * tall;
+function duckBody(c, f, flap, neck, tall = 0.35, chest = 0) {
   const front = (27 + neck) / f, back = (neck - 15) / f;
-  c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * 0.35); c.translate(0, -84);
+  c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * tall); c.translate(0, -84);
+  if (chest > 0) { c.fillStyle = YOLK; oval(c, 8 + chest * 7, 60, 24 + chest * 9, 22 + chest * 9); oval(c, -14, 60, 26 + chest * 8, 20 + chest * 10); }
   shape(c, YOLK, (p) => { p.moveTo(-48, 36); p.bezierCurveTo(-46, 76, -30, 92, 0, 92); p.bezierCurveTo(33, 92, 38, 56, front, 14); p.lineTo(back, 14); p.bezierCurveTo(back, 42, -32, 50, -48, 36); });
   c.fillStyle = WING; oval(c, -9, 60 - flap * 4, 18, 11, 0.15 - flap * 0.4);
   c.restore();
@@ -87,18 +89,27 @@ const dangling = (c, now, x, y, long, phase, col, w) => {
   curve(c, x, y, x - a * 0.4, y + long * 0.55, x + a, y + long, col, w);
   return [x + a, y + long];
 };
+// Only what is above the table can be seen, so a full tummy has to go up and out to the
+// front, and it takes the head along. The mushroom is all tummy as it is.
+const TALL = { duck: 0.62 };
+export function headLift({ kind, full }) {
+  const m = full * 0.2;
+  return kind === 'sheep' ? [m * 20, m * 44] : kind === 'duck' ? [m * 8, neckUp(1 + m, TALL.duck)] : [0, 0];
+}
 const EATERS = {
   sheep(c, g, now) {
-    const f = belly(g), k = 0.65 + 0.35 * f;
+    const f = belly(g), k = 0.45 + 0.55 * f, h = 0.2 + 0.8 * f, [ahead, up] = headLift(g);
     if (g.air) for (const [x, p, col] of [[-22, 2, FAR_LEG], [18, 4.4, FAR_LEG], [-34, 0, LEG], [6, 3, LEG]]) dangling(c, now, x * f, 78, 34, p, col, 10);
-    puffs(c, WOOL, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5, y, r * k]));
-    c.fillStyle = TAIL; dot(c, -50 * f, 52, 8);
+    puffs(c, WOOL, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5 + (f - 1) * 8, 80 - (80 - y) * h, r * k]));
+    c.fillStyle = TAIL; dot(c, -50 * f + (f - 1) * 6, 80 - 28 * h, 8);
+    c.translate(ahead, -up);
     leaning(c, g, 36, 0.25, () => sheepHead(c, g, now));
   },
   duck(c, g, now) {
     if (g.air) for (const p of [Math.PI, 0]) { const [x, y] = dangling(c, now, p ? 6 : -10, 80, 30, p, BEAK, 7); line(c, [[x, y], [x + 14, y + 3]], BEAK, 7); }
-    duckBody(c, belly(g), g.open * 0.8 + Math.abs(g.lag) * 0.5, g.lean * 6);
-    c.translate(0, -neckUp(belly(g)));
+    const f = belly(g), [ahead, up] = headLift(g);
+    duckBody(c, f, g.open * 0.8 + Math.abs(g.lag) * 0.5, g.lean * 6 + ahead, TALL.duck, f - 1);
+    c.translate(ahead, -up);
     leaning(c, g, 36, 0.25, () => duckHead(c, g, now));
   },
   mushroom(c, g, now) {

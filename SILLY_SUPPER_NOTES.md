@@ -19,6 +19,16 @@ the jiggling, counting and sums, the duck's brain freeze, and most of all food f
   (`cutShort`), and with too much sounding at once the late notes are left out (`BUSY`,
   `FULL`). It also talks faster when there is a lot to count, and a network voice that is
   slow three times running is replaced (`tooSlow`).
+- **Nothing old over a still screen** (the owner's idea). When nothing has moved for
+  `STILL_MS` (`moving`), or the scene changes, whatever still waits to be said or heard is
+  dropped (`forget`), except what belongs to that moment (`KEEP`: counting, the countdown,
+  the names of the dinners, good night). The same after a gap, when the tab was away or the
+  device hung (`caughtUp`, `GAP_MS`), and events that come late then happen without their
+  noise. If the clock of the sound loses time, the sound is kept thin for a while (`choked`).
+  Each dinner hops on its plate while it is named (`nod`).
+- **Full is full for all three.** Only the mushroom looked stuffed: the other two grew
+  behind and below the table's edge. Their tummies now go up and to the front, and take the
+  head along (`headLift`, which everything that aims at a mouth goes by).
 - **The pan that became a blender**: new food makes another dinner. It still does, but where
   everybody can see it: the pan flies off, the blender lands, the food jumps over, and it is
   said (`swapTo`). It waits until the tapping stops for a moment, and another dinner has to
@@ -44,8 +54,10 @@ the jiggling, counting and sums, the duck's brain freeze, and most of all food f
   are three racks now, and what does not fit comes out at the top of the door, looks like
   what it is, and piles up in front (`drawBaked`, `spill`). The same for the other baked things.
 
-Measured in headless Chrome (simulated clock, stand-in voice): 87 suppers, up to 600 taps,
-none stuck, none with food left, 77 to 276 s. 4,000 random carts of 3 to 140: bought = used +
+Measured in headless Chrome (simulated clock, stand-in voice): 121 suppers, up to 600 taps,
+none stuck, none with food left, 77 to 299 s (the longest with a voice that starts 0.9 s late).
+After 60 quick taps, remarks over a still screen came up to 3.7 s late in round seven, now at
+most 1.8 s (once in 22 suppers), which is the limit, apart from the names of the dinners. 4,000 random carts of 3 to 140: bought = used +
 on top + beside + bowl + silly every time, and what is said to be eaten adds up. Noises while
 the voice speaks at most about -32 dBFS (0.3 s RMS), as before; the high point of a gag, when
 nobody speaks, about -24 instead of -29. **Not checked:** how it sounds to an ear, their
@@ -54,7 +66,7 @@ Windows voices, a slow PC, a real phone.
 ### Next: decide by watching
 
 - Is the fun of a spat-out sock worth the longer dinner (a turn with one takes about 6 s)?
-- Counting a full cart into the pot still takes most of a minute. Several kinds at a time?
+- Counting a full cart into the pot still takes about a minute. Several kinds at a time?
 
 ## Round seven (2026-12-29) — a pan, a blender and a cold bowl
 
