@@ -6,6 +6,34 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round seven (2026-12-29) — a pan, a blender and a cold bowl
+
+The owner likes that food is cooked in different ways, so not everything that is not baked
+comes out of the hot pot any more. `how` in `RECIPES` says which; `VESSEL` says where it
+stands and how big it is. The heap, the counting and the duck work the same on all of them.
+
+- **Frying pan**: pancakes, omelet, burger, hot dog, tacos, fried rice, sandwich (toasted).
+  It flips by itself; a tap flips it, quick taps higher. The side that is down gets brown.
+- **Blender**: milkshake, and a new smoothie (milk and two fruits), since one dish was too
+  few for it. It turns into the color of the dinner. A tap speeds it up.
+- **Cold bowl**, on a board and with no flame: salad, fruit salad, sundae, sushi. Two spoons
+  toss it.
+- **Too much, or too fast**: what is flipped or tossed too high lands on somebody's head and
+  is a hat until dinner is ready, and then it is eaten (`throwOne`, `hat`). An overfull or
+  overfast blender lifts its lid and splats them (`splat`). None of it is luck: it takes
+  over 40 foods, or four quick taps.
+- They all still go by `phase` "cook", with `S.heat` from 0 to 1 for how far it is, also
+  where nothing gets hot.
+
+Measured like round six, 54 suppers, up to 400 taps: none stuck, nothing left over, 75 to
+173 s. The new noises stay as far under the voice as the others. **Not checked:** the same
+as in round six.
+
+### Next: decide by watching
+
+- Do the hats need more than a flip, say somebody throwing one back?
+- Spaghetti, macaroni and rice still share the pot with the soups. Is that enough variety?
+
 ## Round six (2026-12-29) — for a child who presses every button thirty times
 
 He plays almost only with the debug panel and roars with laughter at the growing duck.
@@ -217,7 +245,6 @@ effect really sounds, and which voices their PCs have.
 - Which voice? Is 0.92 the right speed for repeating (`u.rate`)?
 - Is the heavy cart too slow (`DRAG`)?
 - Do they find the mixing bowl as good to stir as the pot?
-- Salad, sandwich and sundae still come out of the hot pot. Do them cold, in the bowl?
 
 ## Round two (2026-12-26) — sensible unless the child is silly
 

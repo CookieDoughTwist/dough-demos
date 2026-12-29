@@ -93,7 +93,8 @@ for a demo before touching it, and update it at the end of a round.
   owner chose ("Soft sides", in `silly-supper-art.js`). Round five (2026-12-28): the
   4-year-old mostly plays with the debug panel, adding silly numbers of things; for now
   that is the intended way to play, so those buttons matter. Round six (2026-12-29)
-  makes that calmer and quieter, with gags that set each other off. Its dev hook is
+  makes that calmer and quieter, with gags that set each other off. Round seven adds a
+  frying pan, a blender and a cold bowl. Its dev hook is
   `window.__supper`. The owner dislikes surprise-egg style hooks:
   surprises come from the child's own choices, never from luck.
 - `cruise-ship`: round one built 2026-12-26, and a hit the same day. Its dev hook is
