@@ -15,6 +15,7 @@
 //   face  -1..1  the way it faces
 
 const TAU = Math.PI * 2;
+const TONGUE = '#f2849a';
 const INK = '#2f2833', PALE = '#fffaf0', INSIDE = '#a34a57';
 const FLEECE = '#574d5e', EAR = '#4b4252', LEG = '#463d4d', FAR_LEG = '#38303f', WOOL = '#faf6ee', TAIL = '#efe8dc';
 const YOLK = '#ffd440', WING = '#f3ba28', BEAK = '#f4902f', BEAK_LOW = '#d9741f';
@@ -35,11 +36,18 @@ const jaw = (g, now) => Math.max(g.open, g.chew * (0.5 + 0.5 * Math.sin(now * 0.
 function eye(c, g, now, x, y, r, col, w = 2.4) {
   if (g.mood === 'yum') curve(c, x - r * 1.5, y + r * 0.6, x, y - r * 1.5, x + r * 1.5, y + r * 0.6, col, w);
   else if (g.mood === 'sleepy' || blinking(g, now)) curve(c, x - r * 1.4, y, x, y + r * 1.3, x + r * 1.4, y, col, w);
-  else if (g.mood === 'fire' || g.mood === 'stink') line(c, [[x - r * 1.2, y - r], [x + r * 1.1, y], [x - r * 1.2, y + r]], col, w);
+  else if (g.mood === 'fire' || g.mood === 'stink' || g.mood === 'yuck') line(c, [[x - r * 1.2, y - r], [x + r * 1.1, y], [x - r * 1.2, y + r]], col, w);
   else { c.fillStyle = col; dot(c, x, y, r * (g.mood === 'wow' ? 1.3 : 1)); }
 }
 const blush = (c, g, x, y, col) => { c.fillStyle = col; oval(c, x, y, 5 + g.chew * 1.5, 3.4 + g.chew * 1.5); };
 
+// mouth all crooked, tongue out as far as it goes
+function blech(c, now, x, y, s, col) {
+  line(c, [[x - 8 * s, y + 1], [x - 4 * s, y - 2], [x, y + 1], [x + 4 * s, y - 2], [x + 8 * s, y + 1]], col, 2.3);
+  const w = Math.sin(now * 0.03) * 1.6;
+  c.fillStyle = TONGUE; c.beginPath(); c.moveTo(x - 4.5 * s, y); c.bezierCurveTo(x - 6 * s + w, y + 17 * s, x + 7 * s + w, y + 17 * s, x + 4.5 * s, y); c.fill();
+  curve(c, x, y + 2, x + w * 0.4, y + 6 * s, x + w * 0.6, y + 9 * s, '#c9566c', 1.5);
+}
 // --- the two heads --------------------------------------------------------------
 export function sheepHead(c, g, now) {
   const o = jaw(g, now), skin = g.tint || FLEECE;
@@ -47,12 +55,13 @@ export function sheepHead(c, g, now) {
   puffs(c, WOOL, [[-4, -9, 12], [9, -14, 11]]);
   c.fillStyle = g.tint || EAR; oval(c, -4, 6 + Math.abs(g.lag) * 2, 6, 11, 0.55 + g.lag * 0.5 + (g.mood === 'sleepy' ? 0.2 : 0));
   eye(c, g, now, 19, 3, 3.3, PALE); blush(c, g, 13, 13, 'rgba(240,140,150,0.5)');
-  if (o > 0.08) { c.fillStyle = INSIDE; oval(c, 24.5, 16 + o * 2, 3 + o * 3.6, 1.4 + o * 5, 0.1); } else if (g.mood === 'stink') line(c, [[19, 18], [22, 16], [25, 18], [28, 16]], PALE, 2.1);
+  if (g.mood === 'yuck') blech(c, now, 24, 17, 0.95, PALE); else if (o > 0.08) { c.fillStyle = INSIDE; oval(c, 24.5, 16 + o * 2, 3 + o * 3.6, 1.4 + o * 5, 0.1); } else if (g.mood === 'stink') line(c, [[19, 18], [22, 16], [25, 18], [28, 16]], PALE, 2.1);
   else curve(c, 20, 16, 24.5, 20, 29, 15.5, PALE, 2.1);
 }
 function duckHead(c, g, now) {
   const o = jaw(g, now);
   curve(c, 4, -19, 4 + g.lag * 6, -27, 10 + g.lag * 8, -29, YOLK, 5);
+  if (g.mood === 'yuck') { const w = Math.sin(now * 0.03) * 2; c.fillStyle = TONGUE; c.beginPath(); c.moveTo(30, 8); c.bezierCurveTo(30 + w, 32, 46 + w, 34, 44, 8); c.fill(); }
   c.fillStyle = BEAK_LOW; oval(c, 35, 9 + o * 6, 9, 4, 0.1 + o * 0.45);
   c.fillStyle = BEAK; oval(c, 37, 5 - o * 3, 12, 5.4, -o * 0.3);
   c.fillStyle = g.tint || YOLK; oval(c, 7, 5, 25, 24.5);
@@ -60,27 +69,47 @@ function duckHead(c, g, now) {
 }
 // f: how fat, about the seat. The neck stays as wide as it was, and goes with the head:
 // up by neckUp(f), and forward by neck.
-const neckUp = (f) => (f - 1) * 24;
-function duckBody(c, f, flap, neck) {
+// tall: how much of it goes up. chest: how much of it goes to the front.
+const neckUp = (f, tall = 0.35) => (f - 1) * 70 * tall;
+function duckBody(c, f, flap, neck, tall = 0.35, chest = 0) {
   const front = (27 + neck) / f, back = (neck - 15) / f;
-  c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * 0.35); c.translate(0, -84);
+  c.save(); c.translate(0, 84); c.scale(f, 1 + (f - 1) * tall); c.translate(0, -84);
+  if (chest > 0) { c.fillStyle = YOLK; oval(c, 8 + chest * 7, 60, 24 + chest * 9, 22 + chest * 9); oval(c, -14, 60, 26 + chest * 8, 20 + chest * 10); }
   shape(c, YOLK, (p) => { p.moveTo(-48, 36); p.bezierCurveTo(-46, 76, -30, 92, 0, 92); p.bezierCurveTo(33, 92, 38, 56, front, 14); p.lineTo(back, 14); p.bezierCurveTo(back, 42, -32, 50, -48, 36); });
   c.fillStyle = WING; oval(c, -9, 60 - flap * 4, 18, 11, 0.15 - flap * 0.4);
   c.restore();
 }
 
 // --- at the table ----------------------------------------------------------------
-const leaning = (c, g, y, a, f) => { c.save(); c.translate(0, y); c.rotate(g.lean * a); c.translate(0, -y); f(); c.restore(); };
+const leaning = (c, g, y, a, f) => { c.save(); c.translate(0, y); c.rotate(g.lean * a - (g.gaze || 0) * a * 1.7); c.translate(0, -y); f(); c.restore(); };
+// Legs are behind the table as long as they sit. Up in the air they can be seen, and
+// kick. x: where, along the body.
+const dangling = (c, now, x, y, long, phase, col, w) => {
+  const a = Math.sin(now * 0.016 + phase) * 9;
+  curve(c, x, y, x - a * 0.4, y + long * 0.55, x + a, y + long, col, w);
+  return [x + a, y + long];
+};
+// Only what is above the table can be seen, so a full tummy has to go up and out to the
+// front, and it takes the head along. The mushroom is all tummy as it is.
+const TALL = { duck: 0.62 };
+export function headLift({ kind, full }) {
+  const m = full * 0.2;
+  return kind === 'sheep' ? [m * 20, m * 44] : kind === 'duck' ? [m * 8, neckUp(1 + m, TALL.duck)] : [0, 0];
+}
 const EATERS = {
   sheep(c, g, now) {
-    const f = belly(g), k = 0.65 + 0.35 * f;
-    puffs(c, WOOL, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5, y, r * k]));
-    c.fillStyle = TAIL; dot(c, -50 * f, 52, 8);
+    const f = belly(g), k = 0.45 + 0.55 * f, h = 0.2 + 0.8 * f, [ahead, up] = headLift(g);
+    if (g.air) for (const [x, p, col] of [[-22, 2, FAR_LEG], [18, 4.4, FAR_LEG], [-34, 0, LEG], [6, 3, LEG]]) dangling(c, now, x * f, 78, 34, p, col, 10);
+    puffs(c, WOOL, [[-30, 56, 20], [-18, 40, 21], [4, 38, 20], [18, 56, 19], [-6, 60, 29], [-26, 76, 19], [20, 76, 18]].map(([x, y, r]) => [x * f - 5 + (f - 1) * 8, 80 - (80 - y) * h, r * k]));
+    c.fillStyle = TAIL; dot(c, -50 * f + (f - 1) * 6, 80 - 28 * h, 8);
+    c.translate(ahead, -up);
     leaning(c, g, 36, 0.25, () => sheepHead(c, g, now));
   },
   duck(c, g, now) {
-    duckBody(c, belly(g), g.open * 0.8 + Math.abs(g.lag) * 0.5, g.lean * 6);
-    c.translate(0, -neckUp(belly(g)));
+    if (g.air) for (const p of [Math.PI, 0]) { const [x, y] = dangling(c, now, p ? 6 : -10, 80, 30, p, BEAK, 7); line(c, [[x, y], [x + 14, y + 3]], BEAK, 7); }
+    const f = belly(g), [ahead, up] = headLift(g);
+    duckBody(c, f, g.open * 0.8 + Math.abs(g.lag) * 0.5, g.lean * 6 + ahead, TALL.duck, f - 1);
+    c.translate(ahead, -up);
     leaning(c, g, 36, 0.25, () => duckHead(c, g, now));
   },
   mushroom(c, g, now) {
@@ -92,7 +121,7 @@ const EATERS = {
     leaning(c, g, 50, 0.13, () => {
       eye(c, g, now, 5.5, 25, 3.2, INK, 2.3); eye(c, g, now, 17.5, 25, 3.2, INK, 2.3);
       blush(c, g, -0.5, 32.5, 'rgba(240,120,110,0.42)'); blush(c, g, 22.5, 32.5, 'rgba(240,120,110,0.42)');
-      if (o > 0.08) { c.fillStyle = '#93404b'; oval(c, 11.6, 35 + o * 3.5, 3 + o * 4.5, 1.5 + o * 6.5); } else if (g.mood === 'stink') line(c, [[6, 35], [9, 33], [12, 35], [15, 33], [18, 35]], INK, 2.2);
+      if (g.mood === 'yuck') blech(c, now, 11.6, 35, 0.95, INK); else if (o > 0.08) { c.fillStyle = '#93404b'; oval(c, 11.6, 35 + o * 3.5, 3 + o * 4.5, 1.5 + o * 6.5); } else if (g.mood === 'stink') line(c, [[6, 35], [9, 33], [12, 35], [15, 33], [18, 35]], INK, 2.2);
       else curve(c, 7.6, 33, 11.6, 37, 15.6, 33, INK, 2.2);
       // the cap is a hat that is always a moment behind
       c.save(); c.translate(0, 9); c.rotate(-0.13);
@@ -123,13 +152,14 @@ const awake = { mood: 'calm', tint: null, open: 0, chew: 0, lag: 0, blink: 700, 
 
 // The duck on its feet. Origin: on the floor, under its middle; about 80 tall.
 //   walk  phase of the step    bite  0..1    fat  1..
-export function drawDuckOnFoot(c, { walk, bite, fat, now }) {
+//   mood, tint, open: as for a guest at the table
+export function drawDuckOnFoot(c, { walk, bite, fat, now, mood = 'calm', tint = null, open = bite }) {
   c.save(); c.scale(0.66, 0.66);
   for (const q of [0, Math.PI]) { const a = Math.sin(walk + q) * 11; line(c, [[-4, -20], [-4 + a, -4], [11 + a, -2]], BEAK, 7); }
   c.translate(0, -100);
   duckBody(c, fat, bite * 0.6, bite * 11);
   c.translate(0, -neckUp(fat)); c.save(); c.translate(0, 34); c.rotate(bite * 0.55 + Math.sin(walk * 2) * 0.03); c.translate(0, -34);
-  duckHead(c, { ...awake, open: bite, lag: Math.sin(walk) * 0.25 }, now);
+  duckHead(c, { ...awake, mood, tint, open, lag: Math.sin(walk) * 0.25 }, now);
   c.restore(); c.restore();
 }
 

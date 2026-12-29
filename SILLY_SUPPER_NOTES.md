@@ -6,6 +6,146 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round eight (2026-12-29) — said on time, and not everybody likes socks
+
+The family's list after a day with round seven. **This replaces anything below that
+disagrees with it.** Liked, so kept: the ways of cooking, the many foods, the heavy cart,
+the jiggling, counting and sums, the duck's brain freeze, and most of all food from the sky.
+
+- **The voice was behind the picture.** The noises started on time; what was said about them
+  waited in a queue, up to 4 s after dozens of quick taps, and lay over the noise, which made
+  that softer. Now a remark that cannot be made within `LATE_MS` is not made (`now`), a gag
+  is noise first and words after (`holdVoice`, `cue`), the next gag cuts off the last one
+  (`cutShort`), and with too much sounding at once the late notes are left out (`BUSY`,
+  `FULL`). It also talks faster when there is a lot to count, and a network voice that is
+  slow three times running is replaced (`tooSlow`).
+- **Nothing old over a still screen** (the owner's idea). When nothing has moved for
+  `STILL_MS` (`moving`), or the scene changes, whatever still waits to be said or heard is
+  dropped (`forget`), except what belongs to that moment (`KEEP`: counting, the countdown,
+  the names of the dinners, good night). The same after a gap, when the tab was away or the
+  device hung (`caughtUp`, `GAP_MS`), and events that come late then happen without their
+  noise. If the clock of the sound loses time, the sound is kept thin for a while (`choked`).
+  Each dinner hops on its plate while it is named (`nod`).
+- **Full is full for all three.** Only the mushroom looked stuffed: the other two grew
+  behind and below the table's edge. Their tummies now go up and to the front, and take the
+  head along (`headLift`, which everything that aims at a mouth goes by).
+- **The pan that became a blender**: new food makes another dinner. It still does, but where
+  everybody can see it: the pan flies off, the blender lands, the food jumps over, and it is
+  said (`swapTo`). It waits until the tapping stops for a moment, and another dinner has to
+  be clearly better (`stay`).
+- **Dinner is told**: who eats what and what it is like (`TASTE`), and at the end everything
+  that is shared, plate by plate (`sharing`).
+- **Everything that was bought is somewhere.** With a big cart, food that found no place on a
+  plate used to vanish. It is now in one bowl in front, counted and eaten (`rest`). One extra
+  of a thing per dinner still goes on top (`extra`).
+- **Tastes.** Each silly thing is liked by one or two of them (`likes`), always the same ones.
+  The others pull a face, and in turn spit it across to one who does like it or gulp it down
+  (`verdict`). So half of it is happy, and it is never luck.
+- **More uh-oh** in the shop, for the buttons, at the pot and at the table (`odd`, `oddAgain`,
+  `oddIn`, `biteOdd`, `blech`, `gulped`).
+- **Gags** take about two thirds of the time. The trumpet is at the mouth, blows the others
+  back and ends at the wrong end; after a trumpet, rubber duck or soap every later bite toots,
+  squeaks or pops (`voice`). Up in the air they have legs, which kick.
+- **Food from the sky** (`rainBegins`): a cloud with a face, whoever sleeps wakes up, they look
+  up with open mouths and catch it in the air, what they catch is named, a rainbow, and good
+  night again. It breaks off whatever is being said, so it is said at the moment it starts,
+  and it can be done again as soon as they are asleep.
+- **Oven**: too many cookies were three trays with balls of plain dough round the door. There
+  are three racks now, and what does not fit comes out at the top of the door, looks like
+  what it is, and piles up in front (`drawBaked`, `spill`). The same for the other baked things.
+
+Measured in headless Chrome (simulated clock, stand-in voice): 121 suppers, up to 600 taps,
+none stuck, none with food left, 77 to 299 s (the longest with a voice that starts 0.9 s late).
+After 60 quick taps, remarks over a still screen came up to 3.7 s late in round seven, now at
+most 1.8 s (once in 22 suppers), which is the limit, apart from the names of the dinners. 4,000 random carts of 3 to 140: bought = used +
+on top + beside + bowl + silly every time, and what is said to be eaten adds up. Noises while
+the voice speaks at most about -32 dBFS (0.3 s RMS), as before; the high point of a gag, when
+nobody speaks, about -24 instead of -29. **Not checked:** how it sounds to an ear, their
+Windows voices, a slow PC, a real phone.
+
+### Next: decide by watching
+
+- Is the fun of a spat-out sock worth the longer dinner (a turn with one takes about 6 s)?
+- Counting a full cart into the pot still takes about a minute. Several kinds at a time?
+
+## Round seven (2026-12-29) — a pan, a blender and a cold bowl
+
+The owner likes that food is cooked in different ways, so not everything that is not baked
+comes out of the hot pot any more. `how` in `RECIPES` says which; `VESSEL` says where it
+stands and how big it is. The heap, the counting and the duck work the same on all of them.
+
+- **Frying pan**: pancakes, omelet, burger, hot dog, tacos, fried rice, sandwich (toasted).
+  It flips by itself; a tap flips it, quick taps higher. The side that is down gets brown.
+- **Blender**: milkshake, and a new smoothie (milk and two fruits), since one dish was too
+  few for it. It turns into the color of the dinner. A tap speeds it up.
+- **Cold bowl**, on a board and with no flame: salad, fruit salad, sundae, sushi. Two spoons
+  toss it.
+- **Too much, or too fast**: what is flipped or tossed too high lands on somebody's head and
+  is a hat until dinner is ready, and then it is eaten (`throwOne`, `hat`). An overfull or
+  overfast blender lifts its lid and splats them (`splat`). None of it is luck: it takes
+  over 40 foods, or four quick taps.
+- They all still go by `phase` "cook", with `S.heat` from 0 to 1 for how far it is, also
+  where nothing gets hot.
+
+Measured like round six, 54 suppers, up to 400 taps: none stuck, nothing left over, 75 to
+173 s. The new noises stay as far under the voice as the others. **Not checked:** the same
+as in round six.
+
+### Next: decide by watching
+
+- Do the hats need more than a flip, say somebody throwing one back?
+- Spaghetti, macaroni and rice still share the pot with the soups. Is that enough variety?
+
+## Round six (2026-12-29) — for a child who presses every button thirty times
+
+He plays almost only with the debug panel and roars with laughter at the growing duck.
+The owner's list after watching round four. **This replaces anything below that disagrees
+with it.**
+
+**Keep** (the owner said so): tapping single foods off the shelves, which is good practice
+with the mouse; the different ways of cooking; the sheep jumping at a burp; the giant duck;
+the silly things; the look.
+
+- **The screen that went yellow** was the duck. In the shop it burped when it was full, in
+  the kitchen only when the floor was empty, so with food still coming it just grew: to 25
+  times its size in rounds four and five. Its tummy now stretches less the fuller it is
+  (`DUCK_HOLDS`), wherever it is: about 2.5 times its size at the most.
+- **A recipe button is one dish.** The 60 x buttons are gone. +8 / +30 / +100 add less the
+  more there is already (`ROOM`), at least 3. When there is enough on its way to the pot
+  (`POT_HOLDS`), the rest rains on the eaters while it cooks. Every press is seen at once:
+  a pop that climbs with quick presses, and they all look up or hop (`hey`).
+- **Sound.** The browser's voice cannot be turned up, so everything else came down. Sounds
+  at the same time share a budget (`share`, `BUDGET`), and all of them drop to `HUSH` while
+  the voice speaks.
+- **Not only burps.** Ordinary food takes turns: burp, hiccups, sneeze, rumbling tummy
+  (`TURNS`), `GAG_MS` apart. A tummy full of one thing does what that does: beans are a
+  rocket, ice cream shivers, popcorn pops, and the silly things do theirs (`nextGag`).
+- **One sets off the others** (`domino`, `startle`, `thump`): the burp makes the sheep jump,
+  hiccups are catching, a sneeze blows them aside and the cart along, they blow out whoever
+  is on fire, the smell goes down the table, and a landing makes everything bounce, which
+  drops food for the duck.
+- **Three more silly things**: umbrella (up they go), trumpet (everybody dances), star
+  (they glow, one after another, also in the dark at bedtime). **Not** the balloon, magnet
+  and glow stick suggested below: small children really do swallow those, and here
+  somebody would eat them for a laugh.
+- **Dinner is eaten up.** Food on the side and extra dinners could stay behind, because only
+  the first few got a turn. Now a turn is three or four bites (`CHEW_MS`), and what is left
+  after everybody's turn they finish together (`finish`).
+
+Measured in headless Chrome (real page, simulated clock, stand-in voice), 50 suppers with up
+to 200 presses in the shop, at home, while cooking and while eating: none stuck, none with
+food left, no "undefined", 73 to 174 s. Burps are about one in five of what comes out, at most 4 a
+supper; one minute of pressing +100 used to give 41. With +100 pressed 40 times, or silly things 60
+times, the effects while the voice speaks went from about -20 to -38 dBFS or lower (0.3 s
+RMS, 90th percentile). Also run on the real clock with real clicks, shelves included.
+**Not checked:** how loud their Windows voices are, how any of it sounds to an ear, a real
+phone.
+
+### Next: decide by watching
+
+- Too quiet now? `LOUD`, `HUSH`. Duck big enough to be funny? `DUCK_HOLDS`, `DUCK_FULL`.
+- Still too much with thirty presses? `ROOM`. Too many turns in a row? `GAG_MS`.
+
 ## Round five (2026-12-28) — piles that fall, and not always pancakes
 
 Asked for after the child took to playing almost only with the debug panel, adding silly
@@ -167,7 +307,6 @@ effect really sounds, and which voices their PCs have.
 - Which voice? Is 0.92 the right speed for repeating (`u.rate`)?
 - Is the heavy cart too slow (`DRAG`)?
 - Do they find the mixing bowl as good to stir as the pot?
-- Salad, sandwich and sundae still come out of the hot pot. Do them cold, in the bowl?
 
 ## Round two (2026-12-26) — sensible unless the child is silly
 

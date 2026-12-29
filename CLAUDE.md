@@ -99,9 +99,12 @@ for a demo before touching it, and update it at the end of a round.
   and quantity taken seriously. Round four (2026-12-28): the animals in the look the
   owner chose ("Soft sides", in `silly-supper-art.js`). Round five (2026-12-28): the
   4-year-old mostly plays with the debug panel, adding silly numbers of things; for now
-  that is the intended way to play, so those buttons matter. By 2026-12-29 it was the
-  child's favorite of all, for dropping tons of food and seeing what happens. Its dev hook is
-  `window.__supper`. The owner dislikes surprise-egg style hooks:
+  that is the intended way to play, so those buttons matter. Round six (2026-12-29)
+  makes that calmer and quieter, with gags that set each other off. Round seven adds a
+  frying pan, a blender and a cold bowl. Round eight says things on time, lets the animals
+  dislike some of the silly things, and makes more of food from the sky. By 2026-12-29 it
+  was the child's favorite of all, for dropping tons of food and seeing what happens. Its
+  dev hook is `window.__supper`. The owner dislikes surprise-egg style hooks:
   surprises come from the child's own choices, never from luck.
 - `cruise-ship`: round one built 2026-12-26, and a hit the same day. Its dev hook is
   `window.__cruise` (also has `draw`). Drawings and map data sit beside it as `.js` files.
