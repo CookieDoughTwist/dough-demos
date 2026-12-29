@@ -6,6 +6,64 @@ which carries on by itself if nobody chooses. It should hold attention with
 anticipation and reveal, **without** teaching a taste for surprise-egg videos,
 and be mildly educational.
 
+## Round five (2026-12-28) — piles that fall, and not always pancakes
+
+Asked for after the child took to playing almost only with the debug panel, adding silly
+numbers of things. **For now that is the intended way to play.** **This replaces anything
+below that disagrees with it.**
+
+- **Piles are real.** The shopping is the same Matter bodies in the shop and at home. What
+  a button adds waits in `S.queue` and pours from the ceiling (`pour`) as fast as there is
+  room. Walls nobody can see stand on the cart's own: `GUARD` high in the shop, up to the
+  ceiling at home, where one in `LEAK` gets past for the duck. When the cart is full in the
+  shop, the rest mostly waits and comes down at home. Tapping the pile makes it jump.
+- **Food can be added at any time.** It used to vanish after the unloading. While mixing or
+  cooking, the cart comes back with it (`moreFood`). From the countdown on, it rains on the
+  dinner table, bounces off heads, and the eaters gobble it up (`rainOnTable`).
+- **Why it was always pancakes:** a big cart has one of everything, so every recipe matched
+  and pancakes use the most kinds. A random cart of 100 was pancakes 97% of the time.
+  - `bestOf` now goes by the part of the shopping that is used up, and the cook would
+    rather not repeat the last `HAD` dinners (`AGAIN`). A cart that is clearly for
+    pancakes still makes pancakes, night after night.
+  - **What is left over makes up to `FEAST` more dinners**, at half size beside the first.
+  - +8 / +30 / +100 food buy for 1 / 3 / 4 recipes from a shuffled deck, not one of everything.
+- **Ten recipes and ten foods more** (27 and 33): hamburger or cheeseburger, hot dog, tacos,
+  sushi, fried rice, noodle soup, corn soup, chocolate cake, pumpkin pie, milkshake; corn,
+  pumpkin, sausage, burger meat, tortilla, seaweed, chocolate, orange, grapes, watermelon.
+  The guests are a sheep, a duck and a mushroom, so no lamb, chicken or mushrooms.
+- The panel scrolls and keeps clear of the scene on an upright phone; big numbers first.
+
+Measured in a browser, simulated clock, stand-in voice, min / median / max. None stuck, no
+"undefined". The old version was run in the same harness:
+
+| how it is played | runs | whole supper, s | before, s | pancakes first | before |
+| --- | --- | --- | --- | --- | --- |
+| never touched | 20 | 70 / 75 / 83 | 73 / 75 / 82 | 0 | 0 of 15 |
+| +30 at home | 20 | 92 / 103 / 110 | 96 / 112 / 116 | 1 | 6 of 10 |
+| +100 at home | 15 | 107 / 115 / 123 | 117 / 119 / 128 | 1 | 8 of 8 |
+| +30, 20 times, at home | 6 | 172 / 175 / 180 | 183 / 187 / 194 | 0 | 5 of 5 |
+| +30, 20 times, in the shop | 8 | 179 / 185 / 197 | | 2 | |
+| +30, 10 times, while eating | 10 | 84 / 87 / 91 | ignored | 0 | |
+| +30, 3 times in every phase, and 4 taps/s | 6 | 239 / 323 / 330 | | 1 | |
+
+Of 600 added in the shop about 409 reach the pot; of 100, 56; 60 pizzas' worth makes 112
+foods of 180. A step is usually under 4 ms at worst (a few spikes of 20 to 75 ms, with two
+tabs running at once). **Not checked:** a real phone, the voice, the sounds.
+
+### More food and recipes, if wanted
+
+- Nothing new to draw: vegetable fried noodles, tomato soup, chocolate pancakes, banana bread.
+- One new picture each: waffles, popsicles, donuts (dough, chocolate), burrito (tortilla,
+  rice, beans), dumplings, cheese fondue, toast with jam, grilled corn, birthday cake.
+- More silly things would do most for how it is played now, since each has its own reaction:
+  a balloon (floats up with whoever eats it), a bell (rings in the tummy), glow stick, magnet.
+
+### Next: decide by watching
+
+- Is the food rain so good that nobody waits for dinner? `GOBBLE` and `GOBBLE_MS`.
+- Are three towers at once too much to listen to? `FEAST`.
+- If the panel stays the toy, should it be a proper one, with pictures instead of words?
+
 ## Round four (2026-12-28) — a new look for everybody, more from the oven
 
 **This replaces anything below that disagrees with it.**
