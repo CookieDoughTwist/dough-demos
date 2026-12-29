@@ -1,7 +1,9 @@
 # Next games: ideas
 
 Asked for by the owner on 2026-12-29: something that uses the child's long attention to
-"formalize" STEM or another productive idea. **Nothing here is built or decided yet.**
+"formalize" STEM or another productive idea. **The owner likes all five: keep them all.**
+The Giant Seesaw comes first: being planned since 2026-12-29, to be built in a session of
+its own. Nothing here is built yet.
 
 ## What he does (4.5 years old)
 
@@ -18,7 +20,7 @@ Asked for by the owner on 2026-12-29: something that uses the child's long atten
 - **One idea per game**, true in outline, and it gets better with 1,000 than with 10.
 - **A natural place to stop**, as when everybody falls asleep in Silly Supper.
 
-## Candidates, in the recommended order
+## The five ideas (in the order first recommended; the seesaw was chosen to go first)
 
 1. **Food Factory: place value.** Pour food on a belt. A box has ten holes, a crate holds
    ten boxes, a truck ten crates. Loose, boxes, crates and trucks stand under the digits of
