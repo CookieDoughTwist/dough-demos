@@ -34,7 +34,7 @@ its own. Nothing here is built yet.
 3. **Sink or Float.** Pour anything into a tub: things float or sink, the water rises,
    and it overflows. A boat carries what would sink alone.
 4. **Giant Seesaw.** How many ducks weigh as much as an elephant? Balance, more and less,
-   and what "equals" means.
+   and what "equals" means. **The plan: `GIANT_SEESAW_NOTES.md`.**
 5. **Marble Machine.** Place ramps, gates and bells, let go, fix it, try again. The most
    engineering, but it asks most of him: closer to 5 or 6.
 

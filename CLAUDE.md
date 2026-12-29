@@ -77,13 +77,16 @@ deferred item is thinking to deliver in writing, not work to start.
 
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
 (`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
-`SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `SCRAPED_KNEE_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+`SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `SCRAPED_KNEE_NOTES.md`,
+`GIANT_SEESAW_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
 ## Demo notes
 
 - Ideas for the next children's game, with a STEM direction: `NEXT_GAMES.md`.
+- `giant-seesaw`: planned with the owner on 2026-12-29, not built yet. The plan is
+  `GIANT_SEESAW_NOTES.md`.
 - `too-many-sheep`: reached its first major version on 2026-12-19, and is a
   proven success with small children.
 - `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
