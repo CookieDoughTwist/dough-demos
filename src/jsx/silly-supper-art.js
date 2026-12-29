@@ -41,7 +41,7 @@ function eye(c, g, now, x, y, r, col, w = 2.4) {
 const blush = (c, g, x, y, col) => { c.fillStyle = col; oval(c, x, y, 5 + g.chew * 1.5, 3.4 + g.chew * 1.5); };
 
 // --- the two heads --------------------------------------------------------------
-function sheepHead(c, g, now) {
+export function sheepHead(c, g, now) {
   const o = jaw(g, now), skin = g.tint || FLEECE;
   c.fillStyle = skin; oval(c, 13, 7, 20, 18.5, 0.3); oval(c, 22, 13, 13, 10.5, 0.15);
   puffs(c, WOOL, [[-4, -9, 12], [9, -14, 11]]);

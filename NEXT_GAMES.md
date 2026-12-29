@@ -2,8 +2,7 @@
 
 Asked for by the owner on 2026-12-29: something that uses the child's long attention to
 "formalize" STEM or another productive idea. **The owner likes all five: keep them all.**
-The Giant Seesaw comes first: being planned since 2026-12-29, to be built in a session of
-its own. Nothing here is built yet.
+The Giant Seesaw came first: round one was built on 2026-12-29. The other four are not built.
 
 ## What he does (4.5 years old)
 

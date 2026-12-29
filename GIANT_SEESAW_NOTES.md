@@ -1,8 +1,73 @@
 # Giant Seesaw — notes
 
-**Status: planned with the owner on 2026-12-29, nothing built.** To be built in a session of
-its own. The idea comes from `NEXT_GAMES.md`; its rules (the concept is the machine, not a
-quiz; things, then picture, then symbol) apply here.
+**Status: planned and round one built on 2026-12-29. Not yet played by a child.** The idea
+comes from `NEXT_GAMES.md`; its rules (the concept is the machine, not a quiz; things, then
+picture, then symbol) apply here.
+
+## Round one (2026-12-29)
+
+`src/jsx/giant-seesaw.jsx`, art in `giant-seesaw-art.js`. Dog, sheep, cow, elephant, then
+night. **This replaces anything in the plan below that disagrees with it.** Agreed with the
+owner before building:
+
+- **The bolts go in only when the pouring is over and the beam is still**, not as it passes
+  level. Otherwise the bridge would lock at duck 78 of 80 and nobody would see what too many
+  does. So +100 on the sheep sends it up; then he takes ducks out, or left alone they hop out,
+  until it is exactly 80.
+- **A crate is a box with "100" on it.** Ten rows of ten faces would be 2 px each at elephant
+  scale on a phone. The hundred are shown on its button instead.
+- **No halfway pegs yet**: they are the hardest thing to discover, and they muddy "=".
+
+As built:
+
+- The machine is always the same size on the screen; `m` (units to a meter) changes, and the
+  trees show the camera backing away. **The mice are not to scale**: they would be 1 px.
+- The equation stands under the buckets: `1 sheep` and `80 ducks` all the time, and "=" comes
+  between them only while it is true (also not when more is poured on to a locked beam).
+- Tap a thing in the bucket and it hops out; rub the heap for a stream of them. Too many for
+  the bucket spill over the side. What is poured during the night waits for the morning.
+- Left alone for `HELP_MS`, `help` puts it right: too much hops out, too little is made up
+  with crates and ducks, and if the bucket is full of something too light, that goes first.
+- Matter has only the heap, in a bucket that stands still; the beam is worked out apart
+  (`tilt`) and the heap is drawn moved by it (`shiftOf`).
+
+### Measured
+
+Simulated clock, stand-in voice (1 s + 45 ms a letter), min / median / max in seconds.
+Untouched, 5 days: from the animal landing to level 13 / 13.5 / 13.6 (dog), 16 (sheep), 11.8
+(cow), 15 / 15.5 / 15.5 (elephant); a whole round 27 / 32 / 41. After 15 s of random mashing
+(things, amounts and taps), from hands off to level:
+
+| | runs | dog | sheep | cow | elephant |
+| --- | --- | --- | --- | --- | --- |
+| 1/s | 110 | 13 / 17 / 23 | 11 / 21 / 25 | 10 / 14 / 20 | 10 / 20 / 26 |
+| 4/s | 110 | 13 / 15 / 21 | 10 / 14 / 23 | 10 / 13 / 39 | 11 / 19 / 27 |
+| 10/s | 110 | 12 / 15 / 23 | 12 / 19 / 24 | 10 / 13 / 27 | 10 / 20 / 40 |
+| +100, 2/s | 110 | 14 / 16 / 20 | 12 / 21 / 24 | 10 / 13 / 21 | 10 / 20 / 28 |
+
+None of the 440 stuck, no miscount, no "undefined". The emergency restart (`STUCK_MS`) was
+needed twice.
+
+These all balance exactly, untouched by `help`: 1 dog, 4 bowling balls (dog); 80 ducks, 16
+balls, 4 dogs, 1 sheep (sheep); 160 balls, 10 sheep, 8 crates, 1 cow (cow); 40 crates, 5 cows
+(elephant). 40 dogs (cow) and 50 sheep or 200 dogs (elephant) do not fit; `help` swaps them
+for crates in 23 to 32 s. About 570 ducks fit in the elephant's bucket. A step is about 2 ms
+with 600 bodies, 10 ms at worst (some spikes to 35 ms while several things ran at once).
+
+Bugs the measuring found, so they are not reintroduced: a limit of 420 bodies was less than
+the elephant's bucket holds, so the pour stopped for ever without spilling (`CROWD`); hopping
+out slowed down with the number left (`outN`).
+
+**Not checked:** a real phone or tablet, and how the voice and sounds are.
+
+### Next: decide by watching
+
+- Does he ever get to the bridge by himself, or only pour? Is 5 s (`HELP_MS`) too soon?
+- Does he find that tapping the heap takes things out?
+- Should he choose the next animal? (Now they come in order.)
+- Still to do from the plan: launching and the parachute, halfway pegs, the whale.
+
+# The plan (2026-12-29)
 
 For a 4.5-year-old whose favorite is pouring tons of food in Silly Supper. He pours things
 into one side of a seesaw until the big animal on the other side goes up. What it teaches:

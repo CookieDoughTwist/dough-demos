@@ -6,6 +6,7 @@ const demoFiles = import.meta.glob('./jsx/*.jsx', { eager: true });
 // The children's games, in the order they are shown, each with its picture.
 // Any demo that is not listed here is shown as a simulation.
 const GAMES = {
+  'giant-seesaw': '🐘',
   'silly-supper': '🍕',
   'scraped-knee': '🩹',
   'cruise-ship': '🚢',

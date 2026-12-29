@@ -85,8 +85,8 @@ for a demo before touching it, and update it at the end of a round.
 ## Demo notes
 
 - Ideas for the next children's game, with a STEM direction: `NEXT_GAMES.md`.
-- `giant-seesaw`: planned with the owner on 2026-12-29, not built yet. The plan is
-  `GIANT_SEESAW_NOTES.md`.
+- `giant-seesaw`: round one built 2026-12-29, not yet played by a child. Its dev hook is
+  `window.__seesaw` (also has `draw`). Its sheep and duck come from `silly-supper-art.js`.
 - `too-many-sheep`: reached its first major version on 2026-12-19, and is a
   proven success with small children.
 - `duck-lift`: round one built 2026-12-19, not yet played by a child. Its dev hook
