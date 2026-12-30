@@ -25,7 +25,9 @@ commit, then give the owner the command.
   dark page background, and its own Google Fonts link (IBM Plex Sans / Mono). No shared
   component library.
 - `recharts` and `lucide-react` are available; the canvas demos draw by hand with
-  `requestAnimationFrame` and keep simulation state in refs, not React state.
+  `requestAnimationFrame` and keep simulation state in refs, not React state. `three` is
+  there too (used by `mars-mission`); demos load only when opened, so it costs the others
+  nothing. Do not store things on a three.js object as `.pivot`: it has its own.
 - All dependencies (vite and the React plugin included) are in `dependencies`, not
   `devDependencies`, and package.json is `type: "commonjs"`.
 
@@ -78,13 +80,16 @@ deferred item is thinking to deliver in writing, not work to start.
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
 (`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
 `SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `SCRAPED_KNEE_NOTES.md`,
-`GIANT_SEESAW_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+`GIANT_SEESAW_NOTES.md`, `MARS_MISSION_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
 ## Demo notes
 
 - Ideas for the next children's game, with a STEM direction: `NEXT_GAMES.md`.
+- `mars-mission`: round one built 2026-12-29 (one way, launch to walking on Mars), not yet
+  played by a child. Its dev hook is `window.__mars`; `mars-mission-flight.js` has no drawing
+  in it and can be measured in Node. Round two (rocks, the way home) is planned in its notes.
 - `giant-seesaw`: round one built 2026-12-29, not yet played by a child. Its dev hook is
   `window.__seesaw` (also has `draw`). Its sheep and duck come from `silly-supper-art.js`.
 - `too-many-sheep`: reached its first major version on 2026-12-19, and is a

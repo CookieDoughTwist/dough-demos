@@ -1,11 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 
-// 1. Automatically find all .jsx files in the jsx/ directory
-const demoFiles = import.meta.glob('./jsx/*.jsx', { eager: true });
+// 1. Automatically find all .jsx files in the jsx/ directory. Each is loaded only
+// when it is opened, so a heavy one (three.js) costs the others nothing.
+const demoFiles = import.meta.glob('./jsx/*.jsx');
 
 // The children's games, in the order they are shown, each with its picture.
 // Any demo that is not listed here is shown as a simulation.
 const GAMES = {
+  'mars-mission': '👩‍🚀',
   'giant-seesaw': '🐘',
   'silly-supper': '🍕',
   'scraped-knee': '🩹',
@@ -21,7 +24,7 @@ const demos = Object.keys(demoFiles).map((path) => {
   return {
     name,
     label: name.replaceAll('-', ' '),
-    Component: demoFiles[path].default,
+    Component: lazy(demoFiles[path]),
     path: `/${name}`
   };
 });
@@ -105,7 +108,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         {demos.map(({ path, Component }) => (
-          <Route key={path} path={path} element={<Component />} />
+          <Route key={path} path={path} element={<Suspense fallback={null}><Component /></Suspense>} />
         ))}
       </Routes>
     </HashRouter>
