@@ -80,13 +80,15 @@ deferred item is thinking to deliver in writing, not work to start.
 Per-demo notes live in a `*_NOTES.md` at the repo root beside the demo
 (`TOO_MANY_SHEEP_NOTES.md`, `DUCK_LIFT_NOTES.md`, `MUSHROOM_ROCKET_NOTES.md`,
 `SILLY_SUPPER_NOTES.md`, `CRUISE_SHIP_NOTES.md`, `SCRAPED_KNEE_NOTES.md`,
-`GIANT_SEESAW_NOTES.md`, `MARS_MISSION_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
+`GIANT_SEESAW_NOTES.md`, `MARS_MISSION_NOTES.md`, `CUBE_TOWER_NOTES.md`, `ORBITAL_SHIELD_TOY_HANDOFF.md`): what changed this
 round, what was measured, and the plan for the next one. Read the notes file
 for a demo before touching it, and update it at the end of a round.
 
 ## Demo notes
 
 - Ideas for the next children's game, with a STEM direction: `NEXT_GAMES.md`.
+- `cube-tower`: round one built 2027-01-01 (sums as the height of a tower), not yet played by
+  a child. Its dev hook is `window.__cubes`. The printable cliff for real cubes comes later.
 - `mars-mission`: round one built 2026-12-29 (one way, launch to walking on Mars), not yet
   played by a child. Its dev hook is `window.__mars`; `mars-mission-flight.js` has no drawing
   in it and can be measured in Node. Round two (rocks, the way home) is planned in its notes.

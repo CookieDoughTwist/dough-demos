@@ -40,6 +40,9 @@ The Giant Seesaw came first: round one was built on 2026-12-29. The other four a
 Place value is usually taught at about 5 to 7, so number 1 is exposure, not something he
 should be expected to master now.
 
+**Added 2027-01-01: Cube Tower**, for his questions about sums. Round one is built; the other
+arithmetic formats are in `CUBE_TOWER_NOTES.md`.
+
 ## What a grown-up can add
 
 - "What do you think will happen?" before a big pour, and "how did that happen?" after.
